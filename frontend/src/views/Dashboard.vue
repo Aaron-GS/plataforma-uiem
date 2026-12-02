@@ -3,7 +3,7 @@
   <div class="dashboard-container">
     
     <!-- ============================================ -->
-    <!-- HEADER CON ICONO -->
+    <!-- HEADER CON ICONO Y BOTONES -->
     <!-- ============================================ -->
     <div class="dashboard-header">
       <div class="header-title">
@@ -18,126 +18,116 @@
         </div>
       </div>
       
-      <button @click="cargarDatos" class="btn-refresh" :disabled="loading">
-        <img 
-          v-if="!loading"
-          src="/src/assets/icons/icon-actualizar.png" 
-          alt="Actualizar" 
-          class="btn-icon" 
-        />
-        <span v-if="!loading">Actualizar</span>
-        <span v-else>⏳ Cargando...</span>
-      </button>
+      <div class="header-actions">
+        <!-- ✅ NUEVO BOTÓN DE EXPORTAR A PDF -->
+        <button @click="exportarPDF" class="btn-pdf" :disabled="loading">
+          <span v-if="!loading">📄 Descargar PDF</span>
+          <span v-else>⏳ Generando...</span>
+        </button>
+
+        <button @click="cargarDatos" class="btn-refresh" :disabled="loading">
+          <img 
+            v-if="!loading"
+            src="/src/assets/icons/icon-actualizar.png" 
+            alt="Actualizar" 
+            class="btn-icon" 
+          />
+          <span v-if="!loading">Actualizar</span>
+          <span v-else>⏳ Cargando...</span>
+        </button>
+      </div>
     </div>
 
-    <!-- ============================================ -->
-    <!-- TARJETAS DE RESUMEN CON ICONOS -->
-    <!-- ============================================ -->
-    <div class="cards-grid">
+    <!-- ✅ ENVOLVEMOS TODO EL CONTENIDO EN UN DIV PARA EL PDF -->
+    <div id="dashboard-content" class="dashboard-content">
       
-      <div class="card card-blue">
-        <img 
-          src="/src/assets/icons/icon-total.png" 
-          alt="Total" 
-          class="card-icon-img" 
-        />
-        <div class="card-info">
-          <div class="card-value">{{ stats.totales?.total_tareas || 0 }}</div>
-          <div class="card-label">Total Tareas</div>
+      <!-- TARJETAS DE RESUMEN -->
+      <div class="cards-grid">
+        <div class="card card-blue">
+          <img src="/src/assets/icons/icon-total.png" alt="Total" class="card-icon-img" />
+          <div class="card-info">
+            <div class="card-value">{{ stats.totales?.total_tareas || 0 }}</div>
+            <div class="card-label">Total Tareas</div>
+          </div>
+        </div>
+
+        <div class="card card-orange">
+          <img src="/src/assets/icons/icon-pendientes.png" alt="Pendientes" class="card-icon-img" />
+          <div class="card-info">
+            <div class="card-value">{{ tareasPendientes }}</div>
+            <div class="card-label">Pendientes</div>
+          </div>
+        </div>
+
+        <div class="card card-green">
+          <img src="/src/assets/icons/icon-completadas.png" alt="Completadas" class="card-icon-img" />
+          <div class="card-info">
+            <div class="card-value">{{ tareasCompletadas }}</div>
+            <div class="card-label">Completadas</div>
+          </div>
+        </div>
+
+        <div class="card card-red">
+          <img src="/src/assets/icons/icon-vencidas.png" alt="Vencidas" class="card-icon-img" />
+          <div class="card-info">
+            <div class="card-value">{{ stats.totales?.tareas_vencidas || 0 }}</div>
+            <div class="card-label">Vencidas</div>
+          </div>
         </div>
       </div>
 
-      <div class="card card-orange">
-        <img 
-          src="/src/assets/icons/icon-pendientes.png" 
-          alt="Pendientes" 
-          class="card-icon-img" 
-        />
-        <div class="card-info">
-          <div class="card-value">{{ tareasPendientes }}</div>
-          <div class="card-label">Pendientes</div>
+      <!-- GRÁFICOS -->
+      <div class="charts-grid">
+        <!-- Gráfico: Estado de tareas -->
+        <div class="chart-card">
+          <div class="chart-header">
+            <h3>📊 Estado de Tareas</h3>
+            <span class="chart-total">{{ stats.totales?.total_tareas || 0 }} total</span>
+          </div>
+          <div class="chart-body">
+            <canvas ref="estadoChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Gráfico: Prioridad de tareas -->
+        <div class="chart-card">
+          <div class="chart-header">
+            <h3>⚡ Prioridad de Tareas</h3>
+          </div>
+          <div class="chart-body">
+            <canvas ref="prioridadChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Gráfico: Actividad reciente -->
+        <div class="chart-card chart-full">
+          <div class="chart-header">
+            <h3>📈 Actividad Reciente (Últimos 7 días)</h3>
+          </div>
+          <div class="chart-body">
+            <canvas ref="actividadChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Gráfico: Top áreas -->
+        <div class="chart-card chart-full">
+          <div class="chart-header">
+            <h3>🏢 Top 10 Áreas con Más Tareas</h3>
+          </div>
+          <div class="chart-body">
+            <canvas ref="areasChart"></canvas>
+          </div>
         </div>
       </div>
 
-      <div class="card card-green">
-        <img 
-          src="/src/assets/icons/icon-completadas.png" 
-          alt="Completadas" 
-          class="card-icon-img" 
-        />
-        <div class="card-info">
-          <div class="card-value">{{ tareasCompletadas }}</div>
-          <div class="card-label">Completadas</div>
-        </div>
-      </div>
-
-      <div class="card card-red">
-        <img 
-          src="/src/assets/icons/icon-vencidas.png" 
-          alt="Vencidas" 
-          class="card-icon-img" 
-        />
-        <div class="card-info">
-          <div class="card-value">{{ stats.totales?.tareas_vencidas || 0 }}</div>
-          <div class="card-label">Vencidas</div>
-        </div>
-      </div>
-
-    </div>
-
-    <!-- ============================================ -->
-    <!-- GRÁFICOS -->
-    <!-- ============================================ -->
-    <div class="charts-grid">
-      
-      <!-- Gráfico: Estado de tareas -->
-      <div class="chart-card">
-        <div class="chart-header">
-          <h3>📊 Estado de Tareas</h3>
-          <span class="chart-total">{{ stats.totales?.total_tareas || 0 }} total</span>
-        </div>
-        <div class="chart-body">
-          <canvas ref="estadoChart"></canvas>
-        </div>
-      </div>
-
-      <!-- Gráfico: Prioridad de tareas -->
-      <div class="chart-card">
-        <div class="chart-header">
-          <h3>⚡ Prioridad de Tareas</h3>
-        </div>
-        <div class="chart-body">
-          <canvas ref="prioridadChart"></canvas>
-        </div>
-      </div>
-
-      <!-- Gráfico: Actividad reciente -->
-      <div class="chart-card chart-full">
-        <div class="chart-header">
-          <h3>📈 Actividad Reciente (Últimos 7 días)</h3>
-        </div>
-        <div class="chart-body">
-          <canvas ref="actividadChart"></canvas>
-        </div>
-      </div>
-
-      <!-- Gráfico: Top áreas -->
-      <div class="chart-card chart-full">
-        <div class="chart-header">
-          <h3>🏢 Top 10 Áreas con Más Tareas</h3>
-        </div>
-        <div class="chart-body">
-          <canvas ref="areasChart"></canvas>
-        </div>
-      </div>
-
-    </div>
+    </div> <!-- FIN DEL CONTENEDOR DEL PDF -->
   </div>
 </template>
 
 <script setup>
 import { ref, computed, onMounted, nextTick, onBeforeUnmount } from 'vue';
 import { Chart, registerables } from 'chart.js';
+import html2pdf from 'html2pdf.js'; // ✅ IMPORTAMOS LA LIBRERÍA
 import api from '../services/api';
 
 Chart.register(...registerables);
@@ -178,7 +168,6 @@ const cargarDatos = async () => {
   try {
     const response = await api.get('/dashboard/estadisticas');
     stats.value = response.data.data;
-    console.log('📊 Estadísticas:', stats.value);
     
     await nextTick();
     renderizarGraficos();
@@ -187,6 +176,29 @@ const cargarDatos = async () => {
   } finally {
     loading.value = false;
   }
+};
+
+// ============================================
+// ✅ FUNCIÓN PARA EXPORTAR A PDF
+// ============================================
+const exportarPDF = () => {
+  const elemento = document.getElementById('dashboard-content');
+  if (!elemento) return;
+
+  const opciones = {
+    margin:       [10, 10, 10, 10], // Márgenes (arriba, izq, abajo, der)
+    filename:     `Reporte_Dashboard_Rectoria_${new Date().toLocaleDateString('es-MX').replace(/\//g, '-')}.pdf`,
+    image:        { type: 'jpeg', quality: 0.98 },
+    html2canvas:  { scale: 2, useCORS: true, logging: false }, // scale 2 mejora la resolución
+    jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' } // Formato A4 vertical
+  };
+
+  // Mostramos un pequeño aviso de que se está generando
+  alert('Generando PDF, por favor espera un momento...');
+  
+  html2pdf().set(opciones).from(elemento).save().then(() => {
+    console.log('PDF generado correctamente');
+  });
 };
 
 // ============================================
@@ -199,7 +211,6 @@ const renderizarGraficos = () => {
   renderizarAreasChart();
 };
 
-// Gráfico 1: Estado de tareas (Doughnut)
 const renderizarEstadoChart = () => {
   if (estadoChartInstance) estadoChartInstance.destroy();
   if (!estadoChart.value) return;
@@ -223,14 +234,11 @@ const renderizarEstadoChart = () => {
     options: {
       responsive: true,
       maintainAspectRatio: false,
+      animation: { duration: 0 }, // ✅ Desactivamos animación para que el PDF salga bien
       plugins: {
         legend: {
           position: 'bottom',
-          labels: {
-            padding: 15,
-            font: { size: 12, weight: '600' },
-            usePointStyle: true
-          }
+          labels: { padding: 15, font: { size: 12, weight: '600' }, usePointStyle: true }
         },
         tooltip: {
           backgroundColor: '#0d3d2a',
@@ -250,7 +258,6 @@ const renderizarEstadoChart = () => {
   });
 };
 
-// Gráfico 2: Prioridad (Bar)
 const renderizarPrioridadChart = () => {
   if (prioridadChartInstance) prioridadChartInstance.destroy();
   if (!prioridadChart.value) return;
@@ -276,14 +283,13 @@ const renderizarPrioridadChart = () => {
     options: {
       responsive: true,
       maintainAspectRatio: false,
+      animation: { duration: 0 },
       plugins: {
         legend: { display: false },
         tooltip: {
           backgroundColor: '#0d3d2a',
           padding: 12,
-          callbacks: {
-            label: (context) => ` ${context.parsed.y} tareas`
-          }
+          callbacks: { label: (context) => ` ${context.parsed.y} tareas` }
         }
       },
       scales: {
@@ -301,7 +307,6 @@ const renderizarPrioridadChart = () => {
   });
 };
 
-// Gráfico 3: Actividad reciente (Line)
 const renderizarActividadChart = () => {
   if (actividadChartInstance) actividadChartInstance.destroy();
   if (!actividadChart.value) return;
@@ -350,14 +355,13 @@ const renderizarActividadChart = () => {
     options: {
       responsive: true,
       maintainAspectRatio: false,
+      animation: { duration: 0 },
       plugins: {
         legend: { display: false },
         tooltip: {
           backgroundColor: '#0d3d2a',
           padding: 12,
-          callbacks: {
-            label: (context) => ` ${context.parsed.y} tareas creadas`
-          }
+          callbacks: { label: (context) => ` ${context.parsed.y} tareas creadas` }
         }
       },
       scales: {
@@ -375,7 +379,6 @@ const renderizarActividadChart = () => {
   });
 };
 
-// Gráfico 4: Top áreas (Horizontal Bar)
 const renderizarAreasChart = () => {
   if (areasChartInstance) areasChartInstance.destroy();
   if (!areasChart.value) return;
@@ -403,14 +406,13 @@ const renderizarAreasChart = () => {
       indexAxis: 'y',
       responsive: true,
       maintainAspectRatio: false,
+      animation: { duration: 0 },
       plugins: {
         legend: { display: false },
         tooltip: {
           backgroundColor: '#0d3d2a',
           padding: 12,
-          callbacks: {
-            label: (context) => ` ${context.parsed.x} tareas`
-          }
+          callbacks: { label: (context) => ` ${context.parsed.x} tareas` }
         }
       },
       scales: {
@@ -432,42 +434,22 @@ const renderizarAreasChart = () => {
 // UTILIDADES
 // ============================================
 const getEstadoLabel = (estado) => {
-  const labels = {
-    'pendiente': 'Pendiente',
-    'en_proceso': 'En Proceso',
-    'por_validar': 'Por Validar',
-    'completada': 'Completada',
-    'rechazada': 'Rechazada'
-  };
+  const labels = { 'pendiente': 'Pendiente', 'en_proceso': 'En Proceso', 'por_validar': 'Por Validar', 'completada': 'Completada', 'rechazada': 'Rechazada' };
   return labels[estado] || estado;
 };
 
 const getEstadoColor = (estado) => {
-  const colores = {
-    'pendiente': '#FF9800',
-    'en_proceso': '#2196F3',
-    'por_validar': '#9C27B0',
-    'completada': '#4CAF50',
-    'rechazada': '#F44336'
-  };
+  const colores = { 'pendiente': '#FF9800', 'en_proceso': '#2196F3', 'por_validar': '#9C27B0', 'completada': '#4CAF50', 'rechazada': '#F44336' };
   return colores[estado] || '#999';
 };
 
 const getPrioridadLabel = (prioridad) => {
-  const labels = {
-    'baja': 'Baja',
-    'media': 'Media',
-    'alta': 'Alta'
-  };
+  const labels = { 'baja': 'Baja', 'media': 'Media', 'alta': 'Alta' };
   return labels[prioridad] || prioridad;
 };
 
 const getPrioridadColor = (prioridad) => {
-  const colores = {
-    'baja': '#4CAF50',
-    'media': '#FF9800',
-    'alta': '#F44336'
-  };
+  const colores = { 'baja': '#4CAF50', 'media': '#FF9800', 'alta': '#F44336' };
   return colores[prioridad] || '#999';
 };
 
@@ -533,20 +515,36 @@ onBeforeUnmount(() => {
   margin: 0;
 }
 
-.btn-refresh {
+/* ✅ ESTILOS PARA LOS BOTONES */
+.header-actions {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.btn-refresh, .btn-pdf {
   display: inline-flex;
   align-items: center;
   gap: 8px;
   padding: 10px 20px;
-  background: linear-gradient(135deg, #0d3d2a 0%, #1a5c40 100%);
-  color: white;
   border: none;
   border-radius: 8px;
   font-size: 14px;
   font-weight: 700;
   cursor: pointer;
   transition: all 0.25s;
+}
+
+.btn-refresh {
+  background: linear-gradient(135deg, #0d3d2a 0%, #1a5c40 100%);
+  color: white;
   box-shadow: 0 4px 12px rgba(13, 61, 42, 0.3);
+}
+
+.btn-pdf {
+  background: white;
+  color: #1a5c40;
+  border: 2px solid #1a5c40;
 }
 
 .btn-refresh:hover:not(:disabled) {
@@ -554,7 +552,11 @@ onBeforeUnmount(() => {
   box-shadow: 0 6px 20px rgba(13, 61, 42, 0.4);
 }
 
-.btn-refresh:disabled {
+.btn-pdf:hover:not(:disabled) {
+  background: #e0ebe5;
+}
+
+.btn-refresh:disabled, .btn-pdf:disabled {
   opacity: 0.6;
   cursor: not-allowed;
 }
@@ -714,7 +716,12 @@ onBeforeUnmount(() => {
     font-size: 22px;
   }
   
-  .btn-refresh {
+  .header-actions {
+    width: 100%;
+    flex-direction: column;
+  }
+
+  .btn-refresh, .btn-pdf {
     width: 100%;
     justify-content: center;
   }
