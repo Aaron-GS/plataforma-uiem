@@ -95,7 +95,7 @@ exports.crearTarea = async (req, res) => {
         for (const area of areasFinales) {
             if (area.asignada_a && !usuariosNotificados.has(area.asignada_a)) {
                 usuariosNotificados.add(area.asignada_a);
-                const nuevaNoti = await Notificacion.create({
+                await Notificacion.create({
                     usuario_id: area.asignada_a,
                     tarea_id: nuevaTarea.id,
                     tipo: 'asignacion',
@@ -262,6 +262,7 @@ exports.actualizarTarea = async (req, res) => {
         }
 
         const datosPrevios = tarea.toJSON();
+        const estadoAnterior = tarea.estado; // ✅ Guardamos el estado anterior
 
         if (titulo) tarea.titulo = titulo.trim();
         if (descripcion !== undefined) tarea.descripcion = descripcion;
@@ -280,6 +281,36 @@ exports.actualizarTarea = async (req, res) => {
         if (estado === 'completada') tarea.fecha_completada = new Date();
 
         await tarea.save();
+
+        // ✅ LÓGICA DE NOTIFICACIÓN AL USUARIO CUANDO EL ADMIN CAMBIA EL ESTADO FINAL
+        if (estado && estado !== estadoAnterior && (estado === 'completada' || estado === 'rechazada')) {
+            const areasDeLaTarea = await TareaArea.findAll({ where: { tarea_id: id } });
+            const usuariosANotificar = new Set();
+
+            areasDeLaTarea.forEach(area => {
+                if (area.asignada_a) {
+                    usuariosANotificar.add(area.asignada_a);
+                }
+            });
+
+            if (usuariosANotificar.size === 0 && tarea.asignada_a) {
+                usuariosANotificar.add(tarea.asignada_a);
+            }
+
+            const mensaje = estado === 'completada' 
+                ? `✅ El administrador ha aprobado y completado la tarea: "${tarea.titulo}"`
+                : `❌ El administrador ha rechazado la tarea: "${tarea.titulo}"`;
+
+            for (const userId of usuariosANotificar) {
+                await Notificacion.create({
+                    usuario_id: userId,
+                    tarea_id: tarea.id,
+                    tipo: 'cambio_estado',
+                    mensaje: mensaje
+                });
+                socketModule.enviarNotificacion(userId, 'cambio_estado', mensaje, tarea.id);
+            }
+        }
 
         if (fecha_limite !== undefined) {
             const fechaParaAreas = fecha_limite ? fecha_limite.replace('T', ' ').replace('Z', '').split('.')[0] : null;
@@ -304,7 +335,7 @@ exports.actualizarTarea = async (req, res) => {
                 if (!idsActuales.includes(parseInt(nuevaArea.area_id))) {
                     await TareaArea.create({
                         tarea_id: id,
-                        area_id: parseInt(nuevaArea.area_id), 
+                        area_id: parseInt(nuevaArea.area_id),
                         asignada_a: nuevaArea.asignada_a ? parseInt(nuevaArea.asignada_a) : null,
                         estado: 'pendiente',
                         fecha_limite: tarea.fecha_limite
@@ -411,15 +442,13 @@ exports.actualizarEstadoArea = async (req, res) => {
         if (estado === 'por_validar' || estado === 'completada') {
             const mensajeAdmin = `👤 ${req.usuario.nombre} subió un avance en la tarea: "${tareaGeneral.titulo}"`;
             
-            // ✅ GUARDAMOS LA NOTIFICACIÓN Y LUEGO LA USAMOS PARA EL SOCKET
-            const notiGuardada = await Notificacion.create({
+            await Notificacion.create({
                 usuario_id: tareaGeneral.creada_por,
                 tarea_id: tareaGeneral.id,
                 tipo: 'avance',
                 mensaje: mensajeAdmin
             });
 
-            // ✅ ENVIAMOS EL OBJETO COMPLETO PARA QUE EL FRONTEND TENGA EL ID REAL
             socketModule.enviarNotificacion(tareaGeneral.creada_por, 'avance', mensajeAdmin, tareaGeneral.id);
         }
 

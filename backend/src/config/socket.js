@@ -62,10 +62,11 @@ const initSocket = (server) => {
 const enviarNotificacion = (usuarioId, tipo, mensaje, tareaId = null, datos = null) => {
     if (!io) return;
     
+    // ✅ Ahora enviamos el tarea_id en el objeto
     io.to(`user_${usuarioId}`).emit('nueva_notificacion', {
         tipo,
         mensaje,
-        tarea_id: tareaId,
+        tarea_id: tareaId, 
         fecha: new Date(),
         leida: false,
         datos
@@ -77,7 +78,6 @@ const notificarSuperAdmins = (evento, data) => {
     io.to('superadmin_room').emit(evento, data);
 };
 
-// ✅ IMPORTANTE: Exportamos `io` como getter para que siempre devuelva la instancia activa
 module.exports = {
     initSocket,
     get io() { return io; },
