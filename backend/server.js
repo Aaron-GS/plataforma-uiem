@@ -39,6 +39,7 @@ const reporteRoutes = require('./src/routes/reporteRoutes');
 const usuarioRoutes = require('./src/routes/usuarioRoutes');
 const dashboardRoutes = require('./src/routes/dashboardRoutes');
 const calendarioRoutes = require('./src/routes/calendarioRoutes');
+const notificacionRoutes = require('./src/routes/notificacionRoutes');
 
 // =============================================
 // USAR RUTAS
@@ -52,7 +53,7 @@ app.use('/api/reportes', reporteRoutes);
 app.use('/api/usuarios', usuarioRoutes);
 app.use('/api/dashboard', dashboardRoutes);
 app.use('/api/calendario', calendarioRoutes);
-
+app.use('/api/notificaciones', notificacionRoutes); //Agrega esta línea
 
 // =============================================
 // RUTA DE PRUEBA
