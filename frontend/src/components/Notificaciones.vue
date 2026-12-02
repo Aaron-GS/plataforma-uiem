@@ -29,7 +29,8 @@
           <div class="noti-icon">{{ getIcono(noti.tipo) }}</div>
           <div class="noti-contenido">
             <div class="noti-mensaje">{{ noti.mensaje }}</div>
-            <div class="noti-fecha">{{ formatDate(noti.fecha) }}</div>
+            <!-- ✅ CORREGIDO AQUÍ: Se lee 'fecha', 'fecha_creacion' o 'createdAt' -->
+            <div class="noti-fecha">{{ formatDate(noti.fecha || noti.fecha_creacion || noti.createdAt) }}</div>
           </div>
         </div>
       </div>
@@ -76,14 +77,21 @@ const getIcono = (tipo) => {
     'cambio_estado': '📌',
     'comentario': '💬',
     'vencimiento': '⏰',
-    'override': '⚡'
+    'override': '⚡',
+    'avance': '📤' // ✅ Agregué el icono para los avances
   };
   return iconos[tipo] || '📢';
 };
 
-const formatDate = (date) => {
-  if (!date) return '';
-  const d = new Date(date);
+// ✅ FUNCIÓN CORREGIDA PARA EVITAR EL ERROR ROJO
+const formatDate = (dateString) => {
+  if (!dateString) return 'Hace un momento'; // Si no hay fecha, mostramos esto por seguridad
+  
+  const d = new Date(dateString);
+  
+  // Validar que la fecha sea real
+  if (isNaN(d.getTime())) return 'Hace un momento';
+
   const now = new Date();
   const diff = now - d;
   
@@ -146,7 +154,6 @@ onUnmounted(() => {
   width: 22px;
   height: 22px;
   object-fit: contain;
-  
 }
 
 .badge {

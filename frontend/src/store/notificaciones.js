@@ -1,12 +1,11 @@
 // frontend/src/store/notificaciones.js
 import { defineStore } from 'pinia';
 import { getSocket } from '../services/socket';
-import api from '../services/api'; // Asegúrate de tener tu axios importado
+import api from '../services/api';
 
 export const useNotificacionesStore = defineStore('notificaciones', {
     state: () => ({
-        notificaciones: [],
-        noLeidas: 0
+        notificaciones: []
     }),
 
     getters: {
@@ -14,46 +13,48 @@ export const useNotificacionesStore = defineStore('notificaciones', {
     },
 
     actions: {
-        // ✅ Nueva acción para cargar el historial al entrar
         async cargarNotificaciones() {
             try {
                 const res = await api.get('/notificaciones');
-                this.notificaciones = res.data.data;
-                this.noLeidas = this.notificaciones.filter(n => !n.leida).length;
+                // ✅ Normalizamos los datos que vienen de la BD
+                this.notificaciones = res.data.data.map(n => ({
+                    ...n,
+                    leida: n.leida || false
+                }));
             } catch (error) {
                 console.error('Error al cargar notificaciones', error);
             }
         },
 
         agregarNotificacion(notificacion) {
-            this.notificaciones.unshift({
-                ...notificacion,
-                // Si el backend no envía ID (por ser socket), generamos uno temporal
-                id: notificacion.id || Date.now(),
-                leida: false
-            });
-            this.noLeidas++;
-        },
-
-        marcarComoLeida(id) {
-            const noti = this.notificaciones.find(n => n.id === id);
-            if (noti && !noti.leida) {
-                noti.leida = true;
-                this.noLeidas--;
+            // Evitar duplicados
+            const existe = this.notificaciones.find(n => n.id === notificacion.id);
+            if (!existe) {
+                // ✅ Normalizamos los datos que llegan por Socket
+                const nuevaNoti = {
+                    ...notificacion,
+                    id: notificacion.id || Date.now(), // Si el socket no manda ID, generamos uno
+                    leida: false
+                };
+                this.notificaciones.unshift(nuevaNoti);
             }
         },
 
-        marcarTodasComoLeidas() {
-            this.notificaciones.forEach(n => n.leida = true);
-            this.noLeidas = 0;
+        async marcarTodasComoLeidas() {
+            try {
+                await api.put('/notificaciones/leer-todas');
+                this.notificaciones.forEach(n => n.leida = true);
+            } catch (error) {
+                console.error('Error al marcar leídas', error);
+            }
         },
 
         iniciarEscucha() {
             const socket = getSocket();
             if (socket) {
-                socket.off('nueva_notificacion'); // Evitar listeners duplicados
+                socket.off('nueva_notificacion'); // Limpiar listeners previos
                 socket.on('nueva_notificacion', (notificacion) => {
-                    console.log('🔔 Notificación recibida:', notificacion);
+                    console.log('🔔 Notificación recibida en tiempo real:', notificacion);
                     this.agregarNotificacion(notificacion);
                 });
             }
@@ -61,7 +62,6 @@ export const useNotificacionesStore = defineStore('notificaciones', {
 
         limpiar() {
             this.notificaciones = [];
-            this.noLeidas = 0;
             const socket = getSocket();
             if (socket) socket.off('nueva_notificacion');
         }
