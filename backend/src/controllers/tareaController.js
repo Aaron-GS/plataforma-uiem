@@ -409,9 +409,38 @@ exports.actualizarEstadoArea = async (req, res) => {
 
         const tareaGeneral = await Tarea.findByPk(tareaId);
         
-        // Notificar al creador si se sube avance
-        if (estado === 'por_validar' || estado === 'completada') {
-            const mensajeAdmin = `👤 ${req.usuario.nombre} actualizó el estado del área a: ${estado}`;
+        // ✅ CORREGIDO: NOTIFICAR AL USUARIO ASIGNADO AL ÁREA (O AL ÁREA COMPLETA)
+        if (estado === 'completada' || estado === 'rechazada') {
+            
+            // 1. Buscamos a quién notificar (el asignado del área o todos los del área)
+            let usuariosANotificar = [];
+            if (tareaArea.asignada_a) {
+                usuariosANotificar.push(tareaArea.asignada_a);
+            } else {
+                // Si el área no tiene un usuario específico, notificamos a todos los del área
+                const usuariosArea = await Usuario.findAll({ where: { area_id: areaId } });
+                usuariosANotificar = usuariosArea.map(u => u.id);
+            }
+
+            const mensajeUsuario = estado === 'completada'
+                ? `✅ El administrador ha validado y completado el área de la tarea: "${tareaGeneral.titulo}"`
+                : `❌ El administrador ha rechazado el avance de tu área en la tarea: "${tareaGeneral.titulo}"`;
+
+            // 2. Guardamos y enviamos la notificación a cada usuario correspondiente
+            for (const userId of usuariosANotificar) {
+                const noti = await Notificacion.create({
+                    usuario_id: userId,
+                    tarea_id: tareaGeneral.id,
+                    tipo: 'cambio_estado',
+                    mensaje: mensajeUsuario
+                });
+                socketModule.enviarNotificacion(userId, noti);
+            }
+        }
+
+        // Notificar al creador si el usuario sube un avance
+        if (estado === 'por_validar') {
+            const mensajeAdmin = `👤 ${req.usuario.nombre} subió un avance en la tarea: "${tareaGeneral.titulo}"`;
             const noti = await Notificacion.create({
                 usuario_id: tareaGeneral.creada_por,
                 tarea_id: tareaGeneral.id,
@@ -422,7 +451,7 @@ exports.actualizarEstadoArea = async (req, res) => {
         }
 
         // ✅ QUITAMOS LA LÓGICA QUE COMPLETABA LA TAREA GENERAL AUTOMÁTICAMENTE
-        // Eso ahora se hace desde el botón en el frontend
+        // (Eso ahora se hace desde el botón en el frontend)
 
         notificarCambioTareas();
         res.json({ success: true, data: tareaArea });
