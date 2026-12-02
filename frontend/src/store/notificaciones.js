@@ -16,28 +16,26 @@ export const useNotificacionesStore = defineStore('notificaciones', {
         async cargarNotificaciones() {
             try {
                 const res = await api.get('/notificaciones');
-                // ✅ Normalizamos los datos que vienen de la BD
-                this.notificaciones = res.data.data.map(n => ({
-                    ...n,
-                    leida: n.leida || false
-                }));
+                this.notificaciones = res.data.data;
             } catch (error) {
                 console.error('Error al cargar notificaciones', error);
             }
         },
 
         agregarNotificacion(notificacion) {
-            // Evitar duplicados
-            const existe = this.notificaciones.find(n => n.id === notificacion.id);
-            if (!existe) {
-                // ✅ Normalizamos los datos que llegan por Socket
-                const nuevaNoti = {
-                    ...notificacion,
-                    id: notificacion.id || Date.now(), // Si el socket no manda ID, generamos uno
-                    leida: false
-                };
-                this.notificaciones.unshift(nuevaNoti);
-            }
+            // ✅ FORZAMOS LA REACTIVIDAD creando un nuevo array
+            const nuevasNotificaciones = [
+                { 
+                    ...notificacion, 
+                    // Si el socket no manda un ID (porque no se guardó en BD), le ponemos uno temporal
+                    id: notificacion.id || Date.now(), 
+                    leida: false 
+                },
+                ...this.notificaciones
+            ];
+            
+            // Asignamos el nuevo array al estado
+            this.notificaciones = nuevasNotificaciones;
         },
 
         async marcarTodasComoLeidas() {
@@ -52,9 +50,11 @@ export const useNotificacionesStore = defineStore('notificaciones', {
         iniciarEscucha() {
             const socket = getSocket();
             if (socket) {
-                socket.off('nueva_notificacion'); // Limpiar listeners previos
+                // Removemos cualquier escucha previa para evitar duplicados
+                socket.off('nueva_notificacion'); 
+                
                 socket.on('nueva_notificacion', (notificacion) => {
-                    console.log('🔔 Notificación recibida en tiempo real:', notificacion);
+                    console.log('🔔 ¡Notificación recibida en tiempo real!', notificacion);
                     this.agregarNotificacion(notificacion);
                 });
             }

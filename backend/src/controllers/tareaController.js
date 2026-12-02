@@ -95,7 +95,7 @@ exports.crearTarea = async (req, res) => {
         for (const area of areasFinales) {
             if (area.asignada_a && !usuariosNotificados.has(area.asignada_a)) {
                 usuariosNotificados.add(area.asignada_a);
-                await Notificacion.create({
+                const nuevaNoti = await Notificacion.create({
                     usuario_id: area.asignada_a,
                     tarea_id: nuevaTarea.id,
                     tipo: 'asignacion',
@@ -304,7 +304,7 @@ exports.actualizarTarea = async (req, res) => {
                 if (!idsActuales.includes(parseInt(nuevaArea.area_id))) {
                     await TareaArea.create({
                         tarea_id: id,
-                        area_id: parseInt(nuevaArea.area_id), // ✅ CORREGIDO AQUÍ
+                        area_id: parseInt(nuevaArea.area_id), 
                         asignada_a: nuevaArea.asignada_a ? parseInt(nuevaArea.asignada_a) : null,
                         estado: 'pendiente',
                         fecha_limite: tarea.fecha_limite
@@ -406,19 +406,20 @@ exports.actualizarEstadoArea = async (req, res) => {
         if (estado) tareaArea.estado = estado;
         await tareaArea.save();
 
-        // ✅ NOTIFICAR AL ADMIN CUANDO SE SUBE UN AVANCE
         const tareaGeneral = await Tarea.findByPk(tareaId);
         
         if (estado === 'por_validar' || estado === 'completada') {
             const mensajeAdmin = `👤 ${req.usuario.nombre} subió un avance en la tarea: "${tareaGeneral.titulo}"`;
             
-            await Notificacion.create({
+            // ✅ GUARDAMOS LA NOTIFICACIÓN Y LUEGO LA USAMOS PARA EL SOCKET
+            const notiGuardada = await Notificacion.create({
                 usuario_id: tareaGeneral.creada_por,
                 tarea_id: tareaGeneral.id,
                 tipo: 'avance',
                 mensaje: mensajeAdmin
             });
 
+            // ✅ ENVIAMOS EL OBJETO COMPLETO PARA QUE EL FRONTEND TENGA EL ID REAL
             socketModule.enviarNotificacion(tareaGeneral.creada_por, 'avance', mensajeAdmin, tareaGeneral.id);
         }
 

@@ -8,7 +8,7 @@
       <div class="nav-container">
         
         <!-- ============================================ -->
-        <!-- MARCA: LOGO + TEXTO INSTITUCIONAL (MEJORADO) -->
+        <!-- MARCA: LOGO + TEXTO INSTITUCIONAL -->
         <!-- ============================================ -->
         <div class="nav-brand">
           <img src="/src/assets/icons/logo-uiem.png" alt="UIEM" class="brand-logo" />
@@ -117,19 +117,18 @@ watch(() => route.path, () => {
 
 onMounted(() => {
   if (authStore.isAuthenticated) {
-    // Cargar historial de la BD y luego escuchar en tiempo real
+    // ✅ Cargar historial y escuchar notificaciones
     notificacionesStore.cargarNotificaciones();
-    tareasStore.iniciarEscucha();
-
+    notificacionesStore.iniciarEscucha(); // <--- ESTA LÍNEA FALTABA
+    
+    // Escuchar cambios en tareas
     tareasStore.iniciarEscucha();
   }
 });
 </script>
 
 <style>
-/* ============================================
-   RESET Y BASE
-   ============================================ */
+/* ... (Tus estilos se mantienen exactamente igual, no los toqué) ... */
 * {
   margin: 0;
   padding: 0;
@@ -152,9 +151,7 @@ html, body, #app {
   flex-direction: column;
 }
 
-/* ============================================
-   NAVBAR
-   ============================================ */
+/* ... (El resto de tus estilos CSS se mantienen intactos) ... */
 .navbar {
   background: linear-gradient(135deg, #0d3d2a 0%, #1a5c40 100%);
   color: white;
@@ -178,9 +175,6 @@ html, body, #app {
   gap: 10px;
 }
 
-/* ============================================
-   MARCA: LOGO + TEXTO (DESTACADO)
-   ============================================ */
 .nav-brand {
   display: flex;
   align-items: center;
@@ -190,7 +184,6 @@ html, body, #app {
   max-width: 420px;
 }
 
-/* ✅ LOGO CON FONDO BLANCO CIRCULAR */
 .brand-logo {
   width: 48px;
   height: 48px;
@@ -209,7 +202,6 @@ html, body, #app {
   min-width: 0;
 }
 
-/* ✅ TEXTO MÁS GRANDE Y CON SOMBRA */
 .brand-title {
   font-size: 10px;
   font-weight: 800;
@@ -236,9 +228,6 @@ html, body, #app {
   text-shadow: 0 1px 3px rgba(0,0,0,0.4);
 }
 
-/* ============================================
-   BOTÓN HAMBURGUESA
-   ============================================ */
 .btn-hamburger {
   display: none;
   background: rgba(255, 255, 255, 0.15);
@@ -256,9 +245,6 @@ html, body, #app {
   background: rgba(255, 255, 255, 0.25);
 }
 
-/* ============================================
-   NAV LINKS
-   ============================================ */
 .nav-links {
   display: flex;
   align-items: center;
@@ -316,9 +302,6 @@ html, body, #app {
   margin: 8px 0;
 }
 
-/* ============================================
-   MENÚ DE USUARIO
-   ============================================ */
 .user-menu {
   display: flex;
   align-items: center;
@@ -397,16 +380,12 @@ html, body, #app {
   max-width: 80px;
 }
 
-/* Colores de roles */
 .user-rol.superadmin { background: rgba(255, 107, 107, 0.9); color: white; }
 .user-rol.admin_area { background: rgba(78, 205, 196, 0.9); color: white; }
 .user-rol.gestor { background: rgba(255, 230, 109, 0.9); color: #333; }
 .user-rol.ejecutor { background: rgba(168, 230, 207, 0.9); color: #333; }
 .user-rol.encargado { background: rgba(255, 193, 7, 0.9); color: #333; }
 
-/* ============================================
-   BOTÓN CERRAR SESIÓN
-   ============================================ */
 .btn-logout {
   background: rgba(255, 255, 255, 0.15);
   border: none;
@@ -441,9 +420,6 @@ html, body, #app {
   filter: none;
 }
 
-/* ============================================
-   CONTENIDO PRINCIPAL
-   ============================================ */
 .main-content {
   flex: 1;
   max-width: 1400px;
@@ -452,9 +428,6 @@ html, body, #app {
   width: 100%;
 }
 
-/* ============================================
-   RESPONSIVE - TABLET
-   ============================================ */
 @media (max-width: 1200px) {
   .brand-title { font-size: 9px; }
   .brand-subtitle { font-size: 8px; }
@@ -468,9 +441,6 @@ html, body, #app {
   .user-menu { padding: 4px; max-width: none; }
 }
 
-/* ============================================
-   RESPONSIVE - MÓVIL (MENÚ HAMBURGUESA)
-   ============================================ */
 @media (max-width: 768px) {
   .nav-container {
     padding: 0 16px;
@@ -577,9 +547,6 @@ html, body, #app {
   }
 }
 
-/* ============================================
-   RESPONSIVE - MÓVIL PEQUEÑO
-   ============================================ */
 @media (max-width: 480px) {
   .nav-container {
     padding: 0 12px;
