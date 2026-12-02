@@ -3,15 +3,9 @@ const { Tarea, Usuario, Area, TareaArea, HistorialTarea, Notificacion } = requir
 const { Op } = require('sequelize');
 const socketModule = require('../config/socket');
 
-// =============================================
-// FUNCIÓN AUXILIAR PARA EMITIR EVENTO EN TIEMPO REAL
-// =============================================
 const notificarCambioTareas = () => {
     if (socketModule.io) {
         socketModule.io.emit('actualizar_tareas'); 
-        console.log('📡 Evento "actualizar_tareas" emitido a todos los clientes');
-    } else {
-        console.log('⚠️ io no está inicializado aún');
     }
 };
 
@@ -27,12 +21,9 @@ exports.crearTarea = async (req, res) => {
 
         const usuario_id = req.usuario.id;
 
-        if (!titulo || !titulo.trim()) {
-            return res.status(400).json({ success: false, message: 'El título es obligatorio' });
-        }
+        if (!titulo || !titulo.trim()) return res.status(400).json({ success: false, message: 'El título es obligatorio' });
 
         let areasFinales = [];
-        
         if (areas_asignadas && Array.isArray(areas_asignadas) && areas_asignadas.length > 0) {
             areasFinales = areas_asignadas.map(a => ({
                 area_id: parseInt(a.area_id),
@@ -58,9 +49,7 @@ exports.crearTarea = async (req, res) => {
         const areasIds = areasFinales.map(a => a.area_id);
         const areasExistentes = await Area.findAll({ where: { id: { [Op.in]: areasIds } } });
 
-        if (areasExistentes.length !== areasIds.length) {
-            return res.status(400).json({ success: false, message: 'Una o más áreas no existen' });
-        }
+        if (areasExistentes.length !== areasIds.length) return res.status(400).json({ success: false, message: 'Una o más áreas no existen' });
 
         const nuevaTarea = await Tarea.create({
             titulo: titulo.trim(),
@@ -95,13 +84,13 @@ exports.crearTarea = async (req, res) => {
         for (const area of areasFinales) {
             if (area.asignada_a && !usuariosNotificados.has(area.asignada_a)) {
                 usuariosNotificados.add(area.asignada_a);
-                await Notificacion.create({
+                const noti = await Notificacion.create({
                     usuario_id: area.asignada_a,
                     tarea_id: nuevaTarea.id,
                     tipo: 'asignacion',
                     mensaje: `📋 Se te ha asignado la tarea: "${titulo}"`
                 });
-                socketModule.enviarNotificacion(area.asignada_a, 'asignacion', `📋 Se te ha asignado la tarea: "${titulo}"`, nuevaTarea.id);
+                socketModule.enviarNotificacion(area.asignada_a, noti);
             }
         }
 
@@ -120,13 +109,7 @@ exports.crearTarea = async (req, res) => {
         });
 
         notificarCambioTareas();
-
-        res.status(201).json({
-            success: true,
-            data: tareaCompleta,
-            message: `Tarea creada y asignada a ${areasFinales.length} área(s)`
-        });
-
+        res.status(201).json({ success: true, data: tareaCompleta, message: `Tarea creada y asignada a ${areasFinales.length} área(s)` });
     } catch (error) {
         console.error('Error al crear tarea:', error);
         res.status(500).json({ success: false, message: 'Error al crear la tarea', error: error.message });
@@ -134,7 +117,7 @@ exports.crearTarea = async (req, res) => {
 };
 
 // =============================================
-// OBTENER TAREAS (CON ORDEN POR FECHA Y FILTROS)
+// OBTENER TAREAS
 // =============================================
 exports.obtenerTareas = async (req, res) => {
     try {
@@ -262,7 +245,7 @@ exports.actualizarTarea = async (req, res) => {
         }
 
         const datosPrevios = tarea.toJSON();
-        const estadoAnterior = tarea.estado; // ✅ Guardamos el estado anterior
+        const estadoAnterior = tarea.estado;
 
         if (titulo) tarea.titulo = titulo.trim();
         if (descripcion !== undefined) tarea.descripcion = descripcion;
@@ -282,15 +265,13 @@ exports.actualizarTarea = async (req, res) => {
 
         await tarea.save();
 
-        // ✅ LÓGICA DE NOTIFICACIÓN AL USUARIO CUANDO EL ADMIN CAMBIA EL ESTADO FINAL
+        // ✅ NOTIFICAR AL USUARIO CUANDO EL ADMIN COMPLETA O RECHAZA
         if (estado && estado !== estadoAnterior && (estado === 'completada' || estado === 'rechazada')) {
             const areasDeLaTarea = await TareaArea.findAll({ where: { tarea_id: id } });
             const usuariosANotificar = new Set();
 
             areasDeLaTarea.forEach(area => {
-                if (area.asignada_a) {
-                    usuariosANotificar.add(area.asignada_a);
-                }
+                if (area.asignada_a) usuariosANotificar.add(area.asignada_a);
             });
 
             if (usuariosANotificar.size === 0 && tarea.asignada_a) {
@@ -302,22 +283,19 @@ exports.actualizarTarea = async (req, res) => {
                 : `❌ El administrador ha rechazado la tarea: "${tarea.titulo}"`;
 
             for (const userId of usuariosANotificar) {
-                await Notificacion.create({
+                const noti = await Notificacion.create({
                     usuario_id: userId,
                     tarea_id: tarea.id,
                     tipo: 'cambio_estado',
                     mensaje: mensaje
                 });
-                socketModule.enviarNotificacion(userId, 'cambio_estado', mensaje, tarea.id);
+                socketModule.enviarNotificacion(userId, noti);
             }
         }
 
         if (fecha_limite !== undefined) {
             const fechaParaAreas = fecha_limite ? fecha_limite.replace('T', ' ').replace('Z', '').split('.')[0] : null;
-            await TareaArea.update(
-                { fecha_limite: fechaParaAreas },
-                { where: { tarea_id: id } }
-            );
+            await TareaArea.update({ fecha_limite: fechaParaAreas }, { where: { tarea_id: id } });
         }
 
         if (areas_asignadas && Array.isArray(areas_asignadas)) {
@@ -353,7 +331,6 @@ exports.actualizarTarea = async (req, res) => {
         });
 
         notificarCambioTareas();
-
         res.json({ success: true, data: tarea, message: 'Tarea actualizada correctamente' });
     } catch (error) {
         console.error('Error al editar tarea:', error);
@@ -377,9 +354,7 @@ exports.eliminarTarea = async (req, res) => {
         }
 
         await tarea.destroy();
-
         notificarCambioTareas();
-
         res.json({ success: true, message: 'Tarea eliminada correctamente' });
     } catch (error) {
         console.error('Error al eliminar tarea:', error);
@@ -405,9 +380,7 @@ exports.reasignarTarea = async (req, res) => {
         if (nuevo_usuario_id) tarea.asignada_a = nuevo_usuario_id;
 
         await tarea.save();
-        
         notificarCambioTareas();
-
         res.json({ success: true, data: tarea, message: 'Tarea reasignada' });
     } catch (error) {
         res.status(500).json({ success: false, message: 'Error al reasignar', error: error.message });
@@ -427,10 +400,7 @@ exports.actualizarEstadoArea = async (req, res) => {
 
         if (tareaArea.fecha_limite && new Date(tareaArea.fecha_limite) < new Date()) {
             if (estado === 'por_validar' || estado === 'completada') {
-                return res.status(400).json({ 
-                    success: false, 
-                    message: '❌ La fecha límite ha expirado. No puedes completar esta tarea.' 
-                });
+                return res.status(400).json({ success: false, message: '❌ La fecha límite ha expirado.' });
             }
         }
 
@@ -442,14 +412,13 @@ exports.actualizarEstadoArea = async (req, res) => {
         if (estado === 'por_validar' || estado === 'completada') {
             const mensajeAdmin = `👤 ${req.usuario.nombre} subió un avance en la tarea: "${tareaGeneral.titulo}"`;
             
-            await Notificacion.create({
+            const noti = await Notificacion.create({
                 usuario_id: tareaGeneral.creada_por,
                 tarea_id: tareaGeneral.id,
                 tipo: 'avance',
                 mensaje: mensajeAdmin
             });
-
-            socketModule.enviarNotificacion(tareaGeneral.creada_por, 'avance', mensajeAdmin, tareaGeneral.id);
+            socketModule.enviarNotificacion(tareaGeneral.creada_por, noti);
         }
 
         const todasLasAreas = await TareaArea.findAll({ where: { tarea_id: tareaId } });
@@ -466,7 +435,7 @@ exports.actualizarEstadoArea = async (req, res) => {
                     tarea_id: tareaId,
                     usuario_id: req.usuario.id,
                     accion: 'completada',
-                    descripcion: `Todas las áreas han completado la tarea. Estado general actualizado a COMPLETADA.`
+                    descripcion: `Todas las áreas han completado la tarea.`
                 });
             }
         } else {
@@ -478,7 +447,6 @@ exports.actualizarEstadoArea = async (req, res) => {
         }
 
         notificarCambioTareas();
-
         res.json({ success: true, data: tareaArea });
     } catch (error) {
         res.status(500).json({ success: false, message: 'Error', error: error.message });

@@ -23,19 +23,14 @@ export const useNotificacionesStore = defineStore('notificaciones', {
         },
 
         agregarNotificacion(notificacion) {
-            // ✅ FORZAMOS LA REACTIVIDAD creando un nuevo array
-            const nuevasNotificaciones = [
-                { 
-                    ...notificacion, 
-                    // Si el socket no manda un ID (porque no se guardó en BD), le ponemos uno temporal
-                    id: notificacion.id || Date.now(), 
-                    leida: false 
-                },
-                ...this.notificaciones
-            ];
-            
-            // Asignamos el nuevo array al estado
-            this.notificaciones = nuevasNotificaciones;
+            // Evitar duplicados por ID
+            const existe = this.notificaciones.find(n => n.id === notificacion.id);
+            if (!existe) {
+                this.notificaciones.unshift({
+                    ...notificacion,
+                    leida: notificacion.leida || false
+                });
+            }
         },
 
         async marcarTodasComoLeidas() {
@@ -50,11 +45,8 @@ export const useNotificacionesStore = defineStore('notificaciones', {
         iniciarEscucha() {
             const socket = getSocket();
             if (socket) {
-                // Removemos cualquier escucha previa para evitar duplicados
                 socket.off('nueva_notificacion'); 
-                
                 socket.on('nueva_notificacion', (notificacion) => {
-                    console.log('🔔 ¡Notificación recibida en tiempo real!', notificacion);
                     this.agregarNotificacion(notificacion);
                 });
             }

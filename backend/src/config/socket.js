@@ -58,18 +58,17 @@ const initSocket = (server) => {
     return io;
 };
 
-// Funciones para enviar notificaciones
-const enviarNotificacion = (usuarioId, tipo, mensaje, tareaId = null, datos = null) => {
+// ✅ AHORA RECIBIMOS EL OBJETO COMPLETO DE LA NOTIFICACIÓN GUARDADA
+const enviarNotificacion = (usuarioId, notificacionGuardada) => {
     if (!io) return;
     
-    // ✅ Ahora enviamos el tarea_id en el objeto
     io.to(`user_${usuarioId}`).emit('nueva_notificacion', {
-        tipo,
-        mensaje,
-        tarea_id: tareaId, 
-        fecha: new Date(),
-        leida: false,
-        datos
+        id: notificacionGuardada.id, // ✅ ID REAL DE LA BD
+        tipo: notificacionGuardada.tipo,
+        mensaje: notificacionGuardada.mensaje,
+        tarea_id: notificacionGuardada.tarea_id, // ✅ PARA NAVEGAR
+        fecha: notificacionGuardada.fecha_creacion || new Date(), // ✅ FECHA REAL
+        leida: false
     });
 };
 
