@@ -229,7 +229,7 @@ exports.obtenerTareaPorId = async (req, res) => {
 };
 
 // =============================================
-// ACTUALIZAR TAREA (EDICIÓN COMPLETA: DATOS Y ÁREAS)
+// ACTUALIZAR TAREA (BOTÓN CONFIRMAR COMPLETADA)
 // =============================================
 exports.actualizarTarea = async (req, res) => {
     try {
@@ -265,7 +265,7 @@ exports.actualizarTarea = async (req, res) => {
 
         await tarea.save();
 
-        // ✅ NOTIFICAR AL USUARIO CUANDO EL ADMIN COMPLETA O RECHAZA
+        // ✅ NOTIFICAR AL USUARIO CUANDO EL ADMIN COMPLETA LA TAREA GENERAL
         if (estado && estado !== estadoAnterior && (estado === 'completada' || estado === 'rechazada')) {
             const areasDeLaTarea = await TareaArea.findAll({ where: { tarea_id: id } });
             const usuariosANotificar = new Set();
@@ -409,9 +409,9 @@ exports.actualizarEstadoArea = async (req, res) => {
 
         const tareaGeneral = await Tarea.findByPk(tareaId);
         
+        // Notificar al creador si se sube avance
         if (estado === 'por_validar' || estado === 'completada') {
-            const mensajeAdmin = `👤 ${req.usuario.nombre} subió un avance en la tarea: "${tareaGeneral.titulo}"`;
-            
+            const mensajeAdmin = `👤 ${req.usuario.nombre} actualizó el estado del área a: ${estado}`;
             const noti = await Notificacion.create({
                 usuario_id: tareaGeneral.creada_por,
                 tarea_id: tareaGeneral.id,
@@ -421,35 +421,14 @@ exports.actualizarEstadoArea = async (req, res) => {
             socketModule.enviarNotificacion(tareaGeneral.creada_por, noti);
         }
 
-        const todasLasAreas = await TareaArea.findAll({ where: { tarea_id: tareaId } });
-        const totalAreas = todasLasAreas.length;
-        const areasCompletadas = todasLasAreas.filter(a => a.estado === 'completada').length;
-
-        if (totalAreas > 0 && areasCompletadas === totalAreas) {
-            if (tareaGeneral && tareaGeneral.estado !== 'completada') {
-                tareaGeneral.estado = 'completada';
-                tareaGeneral.fecha_completada = new Date();
-                await tareaGeneral.save();
-                
-                await HistorialTarea.create({
-                    tarea_id: tareaId,
-                    usuario_id: req.usuario.id,
-                    accion: 'completada',
-                    descripcion: `Todas las áreas han completado la tarea.`
-                });
-            }
-        } else {
-            if (tareaGeneral && tareaGeneral.estado === 'completada') {
-                tareaGeneral.estado = 'en_proceso';
-                tareaGeneral.fecha_completada = null;
-                await tareaGeneral.save();
-            }
-        }
+        // ✅ QUITAMOS LA LÓGICA QUE COMPLETABA LA TAREA GENERAL AUTOMÁTICAMENTE
+        // Eso ahora se hace desde el botón en el frontend
 
         notificarCambioTareas();
         res.json({ success: true, data: tareaArea });
     } catch (error) {
-        res.status(500).json({ success: false, message: 'Error', error: error.message });
+        console.error('Error al actualizar estado del área:', error); 
+        res.status(500).json({ success: false, message: 'Error al actualizar el estado del área', error: error.message });
     }
 };
 

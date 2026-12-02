@@ -205,13 +205,16 @@ const getEvidenciasArea = (areaId) => {
   return evidencias.value.filter(e => e.area_id === areaId);
 };
 
+// ✅ CORREGIDO: Ahora apunta a la ruta que actualiza la Tarea General
 const confirmarTareaGeneral = async () => {
   if (!confirm('¿Estás seguro de cerrar esta tarea como COMPLETADA en su totalidad?')) return;
   try {
+    // Usamos PUT a /tareas/:id (que corresponde a actualizarTarea en el backend)
     await api.put(`/tareas/${tarea.value.id}`, { estado: 'completada' });
     await cargarTarea();
   } catch (error) {
-    alert('Error al confirmar la tarea');
+    console.error(error);
+    alert('Error al confirmar la tarea general');
   }
 };
 
@@ -221,10 +224,10 @@ const cambiarEstadoArea = async (areaId, nuevoEstado) => {
     return;
   }
   try {
+    // Apunta a actualizarEstadoArea en el backend
     await api.put(`/tareas/${tarea.value.id}/areas/${areaId}`, { estado: nuevoEstado });
     await cargarTarea();
   } catch (error) {
-    // Si el backend rechaza por vencimiento, muestra el mensaje
     alert(error.response?.data?.message || 'Error al cambiar estado del área');
     cargarTarea();
   }
@@ -252,7 +255,6 @@ const getEstadoLabel = (estado) => {
   return map[estado] || estado;
 };
 
-// ✅ Funciones para separar fecha y hora
 const formatDateOnly = (d) => {
   if (!d) return 'Sin fecha';
   return new Date(d).toLocaleDateString('es-MX', { day: '2-digit', month: '2-digit', year: 'numeric' });
@@ -260,7 +262,6 @@ const formatDateOnly = (d) => {
 
 const formatTimeOnly = (d) => {
   if (!d) return 'Sin hora';
-  // ✅ Asegurarnos de que se lea como hora local
   const date = new Date(d);
   return date.toLocaleTimeString('es-MX', { 
     hour: '2-digit', 
