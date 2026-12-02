@@ -23,13 +23,20 @@ export const useNotificacionesStore = defineStore('notificaciones', {
         },
 
         agregarNotificacion(notificacion) {
-            // Evitar duplicados por ID
             const existe = this.notificaciones.find(n => n.id === notificacion.id);
             if (!existe) {
                 this.notificaciones.unshift({
                     ...notificacion,
                     leida: notificacion.leida || false
                 });
+            }
+        },
+
+        // ✅ FUNCIÓN RESTAURADA: Marca una sola notificación como leída
+        marcarComoLeida(id) {
+            const noti = this.notificaciones.find(n => n.id === id);
+            if (noti && !noti.leida) {
+                noti.leida = true;
             }
         },
 
