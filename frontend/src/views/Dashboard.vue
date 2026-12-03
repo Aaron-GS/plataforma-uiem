@@ -132,29 +132,28 @@ const cargarDatos = async () => {
     loading.value = false;
   }
 };
-
 // ============================================
 // ✅ FUNCIÓN PARA EXPORTAR A EXCEL CON FORMATO
 // ============================================
 const exportarExcel = async () => {
   loading.value = true;
   try {
-    // 1. Crear un nuevo libro de trabajo
     const workbook = new ExcelJS.Workbook();
     workbook.creator = 'Sistema UIEM';
     workbook.created = new Date();
 
-    // Estilos comunes
+    // Estilos de encabezado (Verde oscuro)
     const headerStyle = {
       font: { bold: true, color: { argb: 'FFFFFFFF' }, size: 12 },
-      fill: { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0D3D2A' } }, // Verde oscuro
-      alignment: { horizontal: 'center', vertical: 'middle' },
+      fill: { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0D3D2A' } },
+      alignment: { horizontal: 'center', vertical: 'middle' }, // Centrado
       border: { top: { style: 'thin' }, left: { style: 'thin' }, bottom: { style: 'thin' }, right: { style: 'thin' } }
     };
-    
-    const titleStyle = {
-      font: { bold: true, size: 16, color: { argb: 'FF0D3D2A' } },
-      alignment: { horizontal: 'center' }
+
+    // ✅ Estilo para las filas de datos (Alinear números a la derecha)
+    const dataStyle = {
+      alignment: { vertical: 'middle' },
+      border: { top: { style: 'thin', color: { argb: 'FFE0EBE5' } }, bottom: { style: 'thin', color: { argb: 'FFE0EBE5' } } }
     };
 
     // ----------------------------------------------------
@@ -164,22 +163,32 @@ const exportarExcel = async () => {
     
     wsResumen.mergeCells('A1:B1');
     wsResumen.getCell('A1').value = 'UNIVERSIDAD INTERCULTURAL DEL ESTADO DE MÉXICO';
-    wsResumen.getCell('A1').style = titleStyle;
+    wsResumen.getCell('A1').style = { font: { bold: true, size: 16, color: { argb: 'FF0D3D2A' } }, alignment: { horizontal: 'center' } };
     
     wsResumen.mergeCells('A2:B2');
     wsResumen.getCell('A2').value = 'Reporte de Gestión de Pendientes - Rectoría';
     wsResumen.getCell('A2').style = { font: { bold: true, size: 12 }, alignment: { horizontal: 'center' } };
     
-    wsResumen.addRow([]); // Espacio en blanco
+    wsResumen.addRow([]); 
     
-    wsResumen.addRow(['Métrica', 'Total']);
-    wsResumen.getRow(4).eachCell(cell => cell.style = headerStyle);
+    // Encabezados
+    const headerRow = wsResumen.addRow(['Métrica', 'Total']);
+    headerRow.eachCell(cell => cell.style = headerStyle);
 
-    wsResumen.addRow(['Total de Tareas', stats.value.totales?.total_tareas || 0]);
-    wsResumen.addRow(['Tareas Pendientes', tareasPendientes.value]);
-    wsResumen.addRow(['Tareas Completadas', tareasCompletadas.value]);
-    wsResumen.addRow(['Tareas Vencidas', stats.value.totales?.tareas_vencidas || 0]);
-    wsResumen.addRow(['Fecha de Reporte', new Date().toLocaleString('es-MX')]);
+    // Datos del resumen
+    const dataRows = [
+      ['Total de Tareas', stats.value.totales?.total_tareas || 0],
+      ['Tareas Pendientes', tareasPendientes.value],
+      ['Tareas Completadas', tareasCompletadas.value],
+      ['Tareas Vencidas', stats.value.totales?.tareas_vencidas || 0],
+      ['Fecha de Reporte', new Date().toLocaleString('es-MX')]
+    ];
+
+    dataRows.forEach(rowData => {
+      const row = wsResumen.addRow(rowData);
+      row.getCell(1).style = { ...dataStyle, alignment: { horizontal: 'left' } }; // Texto a la izq
+      row.getCell(2).style = { ...dataStyle, alignment: { horizontal: 'right' } }; // Números a la der
+    });
 
     wsResumen.getColumn(1).width = 30;
     wsResumen.getColumn(2).width = 20;
@@ -188,11 +197,13 @@ const exportarExcel = async () => {
     // HOJA 2: TAREAS POR ESTADO
     // ----------------------------------------------------
     const wsEstado = workbook.addWorksheet('Tareas por Estado');
-    wsEstado.addRow(['Estado', 'Cantidad']);
-    wsEstado.getRow(1).eachCell(cell => cell.style = headerStyle);
+    const headerEstado = wsEstado.addRow(['Estado', 'Cantidad']);
+    headerEstado.eachCell(cell => cell.style = headerStyle);
 
     (stats.value.por_estado || []).forEach(item => {
-      wsEstado.addRow([getEstadoLabel(item.estado), parseInt(item.count)]);
+      const row = wsEstado.addRow([getEstadoLabel(item.estado), parseInt(item.count)]);
+      row.getCell(1).style = { ...dataStyle, alignment: { horizontal: 'left' } };
+      row.getCell(2).style = { ...dataStyle, alignment: { horizontal: 'right' } };
     });
     wsEstado.getColumn(1).width = 25;
     wsEstado.getColumn(2).width = 15;
@@ -201,11 +212,13 @@ const exportarExcel = async () => {
     // HOJA 3: TAREAS POR PRIORIDAD
     // ----------------------------------------------------
     const wsPrioridad = workbook.addWorksheet('Tareas por Prioridad');
-    wsPrioridad.addRow(['Prioridad', 'Cantidad']);
-    wsPrioridad.getRow(1).eachCell(cell => cell.style = headerStyle);
+    const headerPrioridad = wsPrioridad.addRow(['Prioridad', 'Cantidad']);
+    headerPrioridad.eachCell(cell => cell.style = headerStyle);
 
     (stats.value.por_prioridad || []).forEach(item => {
-      wsPrioridad.addRow([getPrioridadLabel(item.prioridad), parseInt(item.count)]);
+      const row = wsPrioridad.addRow([getPrioridadLabel(item.prioridad), parseInt(item.count)]);
+      row.getCell(1).style = { ...dataStyle, alignment: { horizontal: 'left' } };
+      row.getCell(2).style = { ...dataStyle, alignment: { horizontal: 'right' } };
     });
     wsPrioridad.getColumn(1).width = 25;
     wsPrioridad.getColumn(2).width = 15;
@@ -214,11 +227,13 @@ const exportarExcel = async () => {
     // HOJA 4: TOP ÁREAS
     // ----------------------------------------------------
     const wsAreas = workbook.addWorksheet('Tareas por Área');
-    wsAreas.addRow(['Área', 'Cantidad de Tareas']);
-    wsAreas.getRow(1).eachCell(cell => cell.style = headerStyle);
+    const headerAreas = wsAreas.addRow(['Área', 'Cantidad de Tareas']);
+    headerAreas.eachCell(cell => cell.style = headerStyle);
 
     (stats.value.por_area || []).forEach(item => {
-      wsAreas.addRow([item.area_destino?.nombre || 'N/A', parseInt(item.count)]);
+      const row = wsAreas.addRow([item.area_destino?.nombre || 'N/A', parseInt(item.count)]);
+      row.getCell(1).style = { ...dataStyle, alignment: { horizontal: 'left' } };
+      row.getCell(2).style = { ...dataStyle, alignment: { horizontal: 'right' } };
     });
     wsAreas.getColumn(1).width = 45;
     wsAreas.getColumn(2).width = 20;
@@ -227,11 +242,13 @@ const exportarExcel = async () => {
     // HOJA 5: ACTIVIDAD RECIENTE
     // ----------------------------------------------------
     const wsActividad = workbook.addWorksheet('Actividad Reciente');
-    wsActividad.addRow(['Fecha', 'Tareas Creadas']);
-    wsActividad.getRow(1).eachCell(cell => cell.style = headerStyle);
+    const headerActividad = wsActividad.addRow(['Fecha', 'Tareas Creadas']);
+    headerActividad.eachCell(cell => cell.style = headerStyle);
 
     (stats.value.actividad_reciente || []).forEach(item => {
-      wsActividad.addRow([new Date(item.fecha).toLocaleDateString('es-MX'), parseInt(item.count)]);
+      const row = wsActividad.addRow([new Date(item.fecha).toLocaleDateString('es-MX'), parseInt(item.count)]);
+      row.getCell(1).style = { ...dataStyle, alignment: { horizontal: 'left' } };
+      row.getCell(2).style = { ...dataStyle, alignment: { horizontal: 'right' } };
     });
     wsActividad.getColumn(1).width = 20;
     wsActividad.getColumn(2).width = 20;
