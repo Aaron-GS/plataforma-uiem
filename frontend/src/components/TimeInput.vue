@@ -1,40 +1,39 @@
 <!-- frontend/src/components/TimeInput.vue -->
 <template>
-  <div class="time-input-box" :class="{ 'is-small': size === 'small' }">
-    <!-- Campo de Hora -->
-    <input 
-      type="text" 
-      v-model="horaStr" 
-      @input="onHoraInput"
-      @blur="onHoraBlur"
-      @keydown.left.prevent="focusPrev"
-      @keydown.right.prevent="focusNext"
-      @focus="$event.target.select()"
-      maxlength="2"
-      placeholder="HH"
-      class="time-field"
-      ref="horaRef"
-    />
-    
-    <span class="separator">:</span>
-    
-    <!-- Campo de Minutos -->
-    <input 
-      type="text" 
-      v-model="minStr" 
-      @input="onMinInput"
-      @blur="onMinBlur"
-      @keydown.left.prevent="focusPrev"
-      @keydown.right.prevent="focusNext"
-      @focus="$event.target.select()"
-      maxlength="2"
-      placeholder="MM"
-      class="time-field"
-      ref="minRef"
-    />
+  <div class="time-native-box" :class="{ 'is-small': size === 'small' }">
+    <!-- Zona de texto (Hora:Minutos) -->
+    <div class="time-text-zone">
+      <input 
+        type="text" 
+        v-model="horaStr" 
+        @input="onHoraInput"
+        @blur="onHoraBlur"
+        @keydown.left.prevent="focusPrev"
+        @keydown.right.prevent="focusNext"
+        @focus="$event.target.select()"
+        maxlength="2"
+        placeholder="HH"
+        class="time-field"
+        ref="horaRef"
+      />
+      <span class="separator">:</span>
+      <input 
+        type="text" 
+        v-model="minStr" 
+        @input="onMinInput"
+        @blur="onMinBlur"
+        @keydown.left.prevent="focusPrev"
+        @keydown.right.prevent="focusNext"
+        @focus="$event.target.select()"
+        maxlength="2"
+        placeholder="MM"
+        class="time-field"
+        ref="minRef"
+      />
+    </div>
 
-    <!-- Selector AM / PM -->
-    <div class="ampm-switch">
+    <!-- Botones AM/PM en lugar del icono del reloj -->
+    <div class="ampm-segment">
       <button 
         type="button" 
         :class="{ active: ampm === 'a. m.' }" 
@@ -54,7 +53,7 @@
 </template>
 
 <script setup>
-import { ref, watch, onMounted } from 'vue';
+import { ref, watch } from 'vue';
 
 const props = defineProps({
   modelValue: { type: String, default: '' },
@@ -70,7 +69,6 @@ const horaStr = ref('');
 const minStr = ref('');
 const ampm = ref('a. m.');
 
-// Convertir de 24h a 12h para mostrar
 const parsearTiempo = (valor24) => {
   if (!valor24) {
     horaStr.value = '';
@@ -93,7 +91,6 @@ const parsearTiempo = (valor24) => {
   minStr.value = m || '00';
 };
 
-// Emitir el valor al padre
 const emitirTiempo = () => {
   if (horaStr.value === '' || minStr.value === '') return;
 
@@ -114,7 +111,6 @@ watch(() => props.modelValue, (nuevo) => {
   parsearTiempo(nuevo);
 }, { immediate: true });
 
-// Lógica de entrada (solo números)
 const onHoraInput = (e) => {
   let val = e.target.value.replace(/\D/g, '');
   horaStr.value = val;
@@ -134,7 +130,6 @@ const onMinInput = (e) => {
   emitirTiempo();
 };
 
-// Formateo al salir del campo
 const onHoraBlur = () => {
   let val = parseInt(horaStr.value, 10);
   if (isNaN(val) || val < 1) val = 12;
@@ -151,7 +146,6 @@ const onMinBlur = () => {
   emitirTiempo();
 };
 
-// ✅ Navegación con flechas izquierda/derecha
 const focusPrev = (e) => {
   if (e.target === minRef.value) {
     horaRef.value?.focus();
@@ -173,28 +167,36 @@ const setAmPm = (valor) => {
 </script>
 
 <style scoped>
-.time-input-box {
+/* ✅ DISEÑO IDÉNTICO AL INPUT NATIVO */
+.time-native-box {
   display: flex;
-  align-items: center;
+  align-items: stretch;
   background: #f5faf7;
   border: 2px solid #e0ebe5;
   border-radius: 6px;
-  padding: 0 8px;
   height: 42px;
   box-sizing: border-box;
   transition: all 0.2s;
+  overflow: hidden; /* Para que el segmento AM/PM respete el borde redondeado */
 }
 
-.time-input-box:focus-within {
+.time-native-box:focus-within {
   border-color: #1a5c40;
   background: white;
   box-shadow: 0 0 0 3px rgba(26, 92, 64, 0.1);
 }
 
-.time-input-box.is-small {
+.time-native-box.is-small {
   height: 34px;
-  padding: 0 4px;
   border-width: 1px;
+}
+
+/* Zona de texto a la izquierda */
+.time-text-zone {
+  display: flex;
+  align-items: center;
+  padding: 0 8px;
+  flex: 1;
 }
 
 .time-field {
@@ -215,7 +217,7 @@ const setAmPm = (valor) => {
   font-size: 13px;
 }
 
-/* Selección de texto (fondo verde institucional) */
+/* Selección de texto */
 .time-field::selection {
   background: #4ade80;
   color: #0d3d2a;
@@ -226,44 +228,48 @@ const setAmPm = (valor) => {
   color: #0d3d2a;
   margin: 0 2px;
   font-size: 16px;
-  padding-bottom: 2px;
 }
 
 .is-small .separator {
   font-size: 13px;
 }
 
-.ampm-switch {
+/* ✅ Segmento AM/PM a la derecha (donde iba el reloj) */
+.ampm-segment {
   display: flex;
-  background: #e0ebe5;
-  border-radius: 4px;
-  margin-left: 6px;
-  overflow: hidden;
-  height: 28px;
+  align-items: center;
+  border-left: 1px solid #e0ebe5; /* Línea divisoria */
+  padding: 2px;
 }
 
-.is-small .ampm-switch {
-  height: 22px;
-  margin-left: 4px;
+.time-native-box.is-small .ampm-segment {
+  padding: 1px;
 }
 
-.ampm-switch button {
+.ampm-segment button {
   background: transparent;
   border: none;
-  padding: 0 6px;
+  height: 100%;
+  padding: 0 8px;
   font-size: 11px;
   font-weight: 700;
-  color: #666;
+  color: #888;
   cursor: pointer;
+  border-radius: 4px;
   transition: all 0.2s;
 }
 
-.is-small .ampm-switch button {
+.is-small .ampm-segment button {
   padding: 0 4px;
-  font-size: 10px;
+  font-size: 9px;
 }
 
-.ampm-switch button.active {
+.ampm-segment button:hover {
+  color: #1a5c40;
+}
+
+/* Botón activo (Verde institucional) */
+.ampm-segment button.active {
   background: #1a5c40;
   color: white;
 }
