@@ -41,22 +41,23 @@
             </select>
           </div>
 
-          <!-- ✅ Fecha y Hora General -->
+          <!-- ✅ FECHA Y HORA SEPARADAS EN DOS COLUMNAS -->
           <div class="field">
             <label>Fecha Límite General</label>
-            <div class="date-input-group">
-              <input 
-                v-model="nuevaTarea.fecha_limite" 
-                type="date" 
-                class="input-date" 
-              />
-              <!-- ✅ Agregamos la clase disable-picker -->
-              <input 
-                v-model="nuevaTarea.hora_limite" 
-                type="time" 
-                class="input-time disable-picker" 
-              />
-            </div>
+            <input 
+              v-model="nuevaTarea.fecha_limite" 
+              type="date" 
+              class="input-date-full" 
+            />
+          </div>
+
+          <div class="field">
+            <label>Hora Límite</label>
+            <input 
+              v-model="nuevaTarea.hora_limite" 
+              type="time" 
+              class="input-time-full disable-picker" 
+            />
           </div>
         </div>
 
@@ -124,7 +125,6 @@
                           type="date" 
                           class="input-date-small" 
                         />
-                        <!-- ✅ Agregamos la clase disable-picker -->
                         <input 
                           v-model="areasHoras[area.id]" 
                           type="time" 
@@ -310,30 +310,27 @@ h1 { color: #0d3d2a; font-size: 28px; font-weight: 800; display: flex; align-ite
 .field input, .field select, .field textarea { width: 100%; padding: 10px 14px; border: 2px solid #e0ebe5; border-radius: 6px; font-size: 14px; font-family: inherit; transition: all 0.2s; background: #f5faf7; box-sizing: border-box; }
 .field input:focus, .field select:focus, .field textarea:focus { outline: none; border-color: #1a5c40; background: white; box-shadow: 0 0 0 3px rgba(26, 92, 64, 0.1); }
 
-/* ✅ ESTILOS DE FECHA Y HORA */
-.date-input-group {
-  display: flex;
-  gap: 8px;
-}
-
-.input-date, .input-time {
-  padding: 8px 12px;
+/* ✅ NUEVOS ESTILOS: Inputs al 100% de su columna */
+.input-date-full, .input-time-full {
+  width: 100%;
+  padding: 10px 14px;
   border: 2px solid #e0ebe5;
   border-radius: 6px;
   font-size: 14px;
-  background: white;
+  background: #f5faf7;
   font-family: inherit;
   transition: all 0.2s;
+  box-sizing: border-box;
 }
 
-.input-date:focus, .input-time:focus {
+.input-date-full:focus, .input-time-full:focus {
   outline: none;
   border-color: #1a5c40;
+  background: white;
   box-shadow: 0 0 0 3px rgba(26, 92, 64, 0.1);
 }
 
-.input-date { flex: 2; }
-.input-time { flex: 1; cursor: pointer; }
+.input-time-full { cursor: pointer; }
 
 /* Estilos para inputs de fecha por área */
 .date-input-group-small {
@@ -361,8 +358,8 @@ h1 { color: #0d3d2a; font-size: 28px; font-weight: 800; display: flex; align-ite
 
 /* ✅ EL TRUCO MÁGICO: Deshabilita el desplegable del reloj */
 .disable-picker::-webkit-calendar-picker-indicator {
-  pointer-events: none; /* Evita que se abra la barra */
-  opacity: 1; /* Mantiene el icono del reloj visible */
+  pointer-events: none;
+  opacity: 1; 
 }
 
 /* =========================================
