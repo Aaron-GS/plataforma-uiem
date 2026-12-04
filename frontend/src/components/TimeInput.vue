@@ -1,37 +1,32 @@
 <!-- frontend/src/components/TimeInput.vue -->
 <template>
-  <div class="time-input-container" :class="{ 'is-small': size === 'small' }">
-    <!-- Campo de Hora -->
+  <div class="time-input-wrapper" :class="{ 'is-small': size === 'small' }">
+    <!-- Hora -->
     <input 
-      type="text" 
-      v-model="hora" 
+      type="number" 
+      v-model.number="hora"
       @input="validarHora"
-      @keydown.up.prevent="incrementar('hora')"
-      @keydown.down.prevent="decrementar('hora')"
-      @focus="$event.target.select()" 
-      maxlength="2"
+      @focus="$event.target.select()"
+      min="1" max="12"
       placeholder="HH"
-      class="time-box"
-      ref="horaRef"
+      class="time-spin"
     />
-    <span class="time-separator">:</span>
     
-    <!-- Campo de Minutos -->
+    <span class="separator">:</span>
+    
+    <!-- Minutos -->
     <input 
-      type="text" 
-      v-model="minutos" 
+      type="number" 
+      v-model.number="minutos"
       @input="validarMinutos"
-      @keydown.up.prevent="incrementar('minutos')"
-      @keydown.down.prevent="decrementar('minutos')"
-      @focus="$event.target.select()" 
-      maxlength="2"
+      @focus="$event.target.select()"
+      min="0" max="59"
       placeholder="MM"
-      class="time-box"
-      ref="minutoRef"
+      class="time-spin"
     />
 
-    <!-- Selector AM / PM -->
-    <div class="ampm-toggle">
+    <!-- AM / PM -->
+    <div class="ampm-switch">
       <button 
         type="button" 
         :class="{ active: ampm === 'a. m.' }" 
@@ -51,29 +46,20 @@
 </template>
 
 <script setup>
-import { ref, watch, onMounted } from 'vue';
+import { ref, watch } from 'vue';
 
 const props = defineProps({
-  modelValue: {
-    type: String,
-    default: ''
-  },
-  size: {
-    type: String,
-    default: 'normal'
-  }
+  modelValue: { type: String, default: '' },
+  size: { type: String, default: 'normal' } // 'normal' o 'small'
 });
 
 const emit = defineEmits(['update:modelValue']);
-
-const horaRef = ref(null);
-const minutoRef = ref(null);
 
 const hora = ref('');
 const minutos = ref('');
 const ampm = ref('a. m.');
 
-// Convertir de 24h a 12h para mostrar
+// Convertir de 24h (14:30) a 12h (02:30 p.m.)
 const parsearTiempo = (valor24) => {
   if (!valor24) {
     hora.value = '';
@@ -81,7 +67,6 @@ const parsearTiempo = (valor24) => {
     ampm.value = 'a. m.';
     return;
   }
-
   const [h24, m] = valor24.split(':');
   let h = parseInt(h24, 10);
   
@@ -92,75 +77,39 @@ const parsearTiempo = (valor24) => {
     ampm.value = 'a. m.';
     if (h === 0) h = 12;
   }
-
-  hora.value = String(h).padStart(2, '0');
-  minutos.value = m || '00';
+  hora.value = h;
+  minutos.value = m;
 };
 
-// Emitir el valor al padre
+// Convertir de 12h (02:30 p.m.) a 24h (14:30)
 const emitirTiempo = () => {
   if (hora.value === '' || minutos.value === '') return;
-
   let h = parseInt(hora.value, 10);
   let m = parseInt(minutos.value, 10);
 
   if (h === 12) h = 0;
   if (ampm.value === 'p. m.') h += 12;
 
-  const valor24 = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
-  emit('update:modelValue', valor24);
+  emit('update:modelValue', `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`);
 };
 
-watch(() => props.modelValue, (nuevoValor) => {
-  parsearTiempo(nuevoValor);
+watch(() => props.modelValue, (nuevo) => {
+  parsearTiempo(nuevo);
 }, { immediate: true });
 
-// Validación al escribir (solo números)
-const validarHora = (e) => {
-  let val = e.target.value.replace(/\D/g, ''); 
-  if (val.length === 2) {
-    if (parseInt(val) > 12) val = '12';
-    if (parseInt(val) === 0) val = '01';
-    minutoRef.value?.focus();
-  }
+const validarHora = () => {
+  let val = parseInt(hora.value, 10);
+  if (isNaN(val) || val < 1) val = 1;
+  if (val > 12) val = 12;
   hora.value = val;
   emitirTiempo();
 };
 
-const validarMinutos = (e) => {
-  let val = e.target.value.replace(/\D/g, ''); 
-  if (val.length === 2) {
-    if (parseInt(val) > 59) val = '59';
-    minutoRef.value?.blur();
-  }
+const validarMinutos = () => {
+  let val = parseInt(minutos.value, 10);
+  if (isNaN(val) || val < 0) val = 0;
+  if (val > 59) val = 59;
   minutos.value = val;
-  emitirTiempo();
-};
-
-// ✅ NUEVO: Flechas arriba/abajo para hora y minutos
-const incrementar = (campo) => {
-  if (campo === 'hora') {
-    let val = parseInt(hora.value || '0', 10);
-    val = val >= 12 ? 1 : val + 1;
-    hora.value = String(val).padStart(2, '0');
-  } else {
-    let val = parseInt(minutos.value || '0', 10);
-    val = val >= 59 ? 0 : val + 1;
-    minutos.value = String(val).padStart(2, '0');
-  }
-  emitirTiempo();
-};
-
-const decrementar = (campo) => {
-  if (campo === 'hora') {
-    let val = parseInt(hora.value || '1', 10);
-    val = val <= 1 ? 12 : val - 1;
-    hora.value = String(val).padStart(2, '0');
-  } else {
-    let val = parseInt(minutos.value || '0', 10);
-    val = val <= 0 ? 59 : val - 1;
-    minutos.value = String(val).padStart(2, '0');
-  }
   emitirTiempo();
 };
 
@@ -168,107 +117,108 @@ const setAmPm = (valor) => {
   ampm.value = valor;
   emitirTiempo();
 };
-
-// Asegurar el formato de dos dígitos si el usuario sale del input sin escribirlo completo
-const formatearAlSalir = () => {
-  if (hora.value.length === 1) hora.value = '0' + hora.value;
-  if (minutos.value.length === 1) minutos.value = '0' + minutos.value;
-  emitirTiempo();
-};
-
-onMounted(() => {
-  horaRef.value?.addEventListener('blur', formatearAlSalir);
-  minutoRef.value?.addEventListener('blur', formatearAlSalir);
-});
 </script>
 
 <style scoped>
-.time-input-container {
+/* ✅ Contenedor con el MISMO ESTILO que tus inputs de fecha */
+.time-input-wrapper {
   display: flex;
   align-items: center;
   background: #f5faf7;
   border: 2px solid #e0ebe5;
   border-radius: 6px;
-  padding: 4px 8px;
-  transition: all 0.2s;
+  padding: 0 10px;
+  height: 42px; /* Misma altura que el input de fecha */
   box-sizing: border-box;
+  transition: all 0.2s;
 }
 
-.time-input-container:focus-within {
+.time-input-wrapper:focus-within {
   border-color: #1a5c40;
   background: white;
   box-shadow: 0 0 0 3px rgba(26, 92, 64, 0.1);
 }
 
-.time-input-container.is-small {
-  padding: 2px 4px;
+/* Variante pequeña para el panel de áreas */
+.time-input-wrapper.is-small {
+  height: 34px;
+  padding: 0 6px;
   border-width: 1px;
 }
 
-.time-box {
-  width: 32px;
-  text-align: center;
+/* Inputs internos tipo "number" */
+.time-spin {
+  width: 35px;
   border: none;
   background: transparent;
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 700;
   color: #0d3d2a;
+  text-align: center;
   outline: none;
   font-family: inherit;
-  /* ✅ ELIMINAMOS EL BORDE NEGRO AL SELECCIONAR TEXTO */
-  user-select: all; 
+  padding: 0;
+  /* Firefox: ocultar flechas por defecto para personalizar */
+  -moz-appearance: textfield;
 }
 
-.time-box::selection {
-  background: #4ade80;
-  color: #0d3d2a;
+/* Chrome/Safari: ocultar flechas para que no estorben */
+.time-spin::-webkit-outer-spin-button,
+.time-spin::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
 }
 
-.is-small .time-box {
-  width: 24px;
-  font-size: 12px;
+/* ✅ EL TRUCO: Flechas personalizadas al estilo Windows */
+.time-spin:hover {
+  /* En navegadores modernos, type="number" permite scroll con el mouse para cambiar el valor */
+  cursor: ns-resize; 
 }
 
-.time-box::placeholder {
-  color: #a0b0a8;
-  font-weight: 400;
+.is-small .time-spin {
+  width: 28px;
+  font-size: 13px;
 }
 
-.time-separator {
+.separator {
   font-weight: 700;
   color: #0d3d2a;
   margin: 0 2px;
+  font-size: 16px;
 }
 
-.ampm-toggle {
+/* Botones AM / PM idénticos a tu captura */
+.ampm-switch {
   display: flex;
   background: #e0ebe5;
   border-radius: 4px;
   margin-left: 8px;
   overflow: hidden;
+  height: 26px;
 }
 
-.is-small .ampm-toggle {
+.is-small .ampm-switch {
+  height: 22px;
   margin-left: 4px;
 }
 
-.ampm-toggle button {
+.ampm-switch button {
   background: transparent;
   border: none;
-  padding: 4px 8px;
-  font-size: 11px;
+  padding: 0 8px;
+  font-size: 12px;
   font-weight: 700;
   color: #666;
   cursor: pointer;
   transition: all 0.2s;
 }
 
-.is-small .ampm-toggle button {
-  padding: 2px 4px;
+.is-small .ampm-switch button {
+  padding: 0 6px;
   font-size: 10px;
 }
 
-.ampm-toggle button.active {
+.ampm-switch button.active {
   background: #1a5c40;
   color: white;
 }
