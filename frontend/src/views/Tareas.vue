@@ -41,7 +41,7 @@
             </select>
           </div>
 
-          <!-- ✅ Fecha y Hora General con nuevo Componente -->
+          <!-- ✅ VOLVEMOS AL INPUT NATIVO -->
           <div class="field">
             <label>Fecha Límite General</label>
             <div class="date-input-group">
@@ -50,7 +50,11 @@
                 type="date" 
                 class="input-date" 
               />
-              <TimeInput v-model="nuevaTarea.hora_limite" />
+              <input 
+                v-model="nuevaTarea.hora_limite" 
+                type="time" 
+                class="input-time" 
+              />
             </div>
           </div>
         </div>
@@ -119,8 +123,12 @@
                           type="date" 
                           class="input-date-small" 
                         />
-                        <!-- ✅ Componente en tamaño pequeño -->
-                        <TimeInput v-model="areasHoras[area.id]" size="small" />
+                        <!-- ✅ INPUT NATIVO -->
+                        <input 
+                          v-model="areasHoras[area.id]" 
+                          type="time" 
+                          class="input-time-small" 
+                        />
                       </div>
                     </div>
                   </div>
@@ -144,7 +152,8 @@ import { ref, onMounted, computed } from 'vue';
 import { useRouter } from 'vue-router';
 import { useAuthStore } from '../store/auth';
 import api from '../services/api';
-import TimeInput from '../components/TimeInput.vue'; // ✅ IMPORTAMOS EL COMPONENTE
+
+// ✅ Quitamos la importación de TimeInput
 
 const router = useRouter();
 const authStore = useAuthStore();
@@ -156,8 +165,6 @@ const areasExpandidas = ref([]);
 const areasUsuarios = ref({});
 const areasFechas = ref({});
 const areasHoras = ref({});
-
-// (Ya no necesitamos la constante opcionesHoras, la borramos)
 
 const areasAgrupadas = computed(() => {
   const grupos = {};
@@ -291,6 +298,7 @@ onMounted(() => {
 </script>
 
 <style scoped>
+/* Tus estilos se mantienen exactamente igual */
 .page-container { max-width: 1000px; margin: 0 auto; }
 h1 { color: #0d3d2a; font-size: 28px; font-weight: 800; display: flex; align-items: center; gap: 10px; margin: 0 0 4px 0; }
 .title-icon { width: 32px; height: 32px; object-fit: contain; }
@@ -304,13 +312,13 @@ h1 { color: #0d3d2a; font-size: 28px; font-weight: 800; display: flex; align-ite
 .field input, .field select, .field textarea { width: 100%; padding: 10px 14px; border: 2px solid #e0ebe5; border-radius: 6px; font-size: 14px; font-family: inherit; transition: all 0.2s; background: #f5faf7; box-sizing: border-box; }
 .field input:focus, .field select:focus, .field textarea:focus { outline: none; border-color: #1a5c40; background: white; box-shadow: 0 0 0 3px rgba(26, 92, 64, 0.1); }
 
-/* ✅ ESTILOS DE FECHA */
+/* ✅ ESTILOS DEL INPUT NATIVO DE HORA */
 .date-input-group {
   display: flex;
   gap: 8px;
 }
 
-.input-date {
+.input-date, .input-time {
   padding: 8px 12px;
   border: 2px solid #e0ebe5;
   border-radius: 6px;
@@ -318,91 +326,69 @@ h1 { color: #0d3d2a; font-size: 28px; font-weight: 800; display: flex; align-ite
   background: white;
   font-family: inherit;
   transition: all 0.2s;
-  flex: 2;
 }
 
-.input-date:focus {
+.input-date:focus, .input-time:focus {
   outline: none;
   border-color: #1a5c40;
   box-shadow: 0 0 0 3px rgba(26, 92, 64, 0.1);
 }
+
+.input-date { flex: 2; }
+.input-time { flex: 1; cursor: pointer; }
 
 /* Estilos para inputs de fecha por área */
 .date-input-group-small {
   display: flex;
   gap: 4px;
   flex: 1;
-  align-items: center;
 }
 
-.input-date-small {
+.input-date-small, .input-time-small {
   padding: 6px 8px;
   border: 1px solid #e0ebe5;
   border-radius: 4px;
   font-size: 12px;
   background: white;
   font-family: inherit;
-  flex: 1.5;
 }
 
-.input-date-small:focus {
+.input-date-small { flex: 1.5; }
+.input-time-small { flex: 1; cursor: pointer; }
+
+.input-date-small:focus, .input-time-small:focus {
   outline: none;
   border-color: #1a5c40;
 }
 
-/* =========================================
-   SELECTOR DE ÁREAS
-   ========================================= */
+/* ... (El resto de tus estilos se mantienen igual) ... */
 .areas-section { margin-top: 24px; border: 2px solid #e0ebe5; border-radius: 10px; overflow: hidden; background: #f5faf7; }
 .areas-header { display: flex; justify-content: space-between; align-items: center; padding: 12px 20px; background: linear-gradient(135deg, #0d3d2a 0%, #1a5c40 100%); color: white; }
 .areas-header h3 { font-size: 14px; margin: 0; color: white; font-weight: 700; display: flex; align-items: center; gap: 8px; }
-
-.section-icon-white {
-  width: 18px !important;
-  height: 18px !important;
-  object-fit: contain;
-  filter: brightness(0) invert(1);
-}
-
+.section-icon-white { width: 18px !important; height: 18px !important; object-fit: contain; filter: brightness(0) invert(1); }
 .areas-actions { display: flex; gap: 8px; }
 .btn-mini { background: rgba(255, 255, 255, 0.2); border: 1px solid rgba(255, 255, 255, 0.3); padding: 4px 10px; border-radius: 4px; font-size: 11px; cursor: pointer; color: white; font-weight: 600; transition: all 0.2s; }
 .btn-mini:hover { background: rgba(255, 255, 255, 0.3); }
-
 .areas-lista { padding: 12px; max-height: 400px; overflow-y: auto; }
 .categoria-grupo { margin-bottom: 16px; }
-.categoria-titulo {
-  font-size: 14px;
-  font-weight: 800;
-  color: #1a5c40;
-  margin-bottom: 12px;
-  margin-top: 16px;
-  padding-bottom: 6px;
-  border-bottom: 2px solid #e0ebe5;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-}
+.categoria-titulo { font-size: 14px; font-weight: 800; color: #1a5c40; margin-bottom: 12px; margin-top: 16px; padding-bottom: 6px; border-bottom: 2px solid #e0ebe5; text-transform: uppercase; letter-spacing: 0.5px; }
 .categoria-grupo:first-child .categoria-titulo { margin-top: 0; }
 .categoria-areas { display: flex; flex-direction: column; gap: 6px; }
-
 .area-item { padding: 8px 12px; border-radius: 8px; border: 1px solid transparent; transition: all 0.2s; background: white; }
 .area-item.seleccionada { border-color: #1a5c40; box-shadow: 0 2px 6px rgba(26, 92, 64, 0.1); }
 .area-row { display: flex; justify-content: space-between; align-items: center; }
 .area-checkbox { display: flex; align-items: center; cursor: pointer; font-size: 13px; user-select: none; flex: 1; }
 .area-checkbox input { margin-right: 10px; width: 16px; height: 16px; cursor: pointer; accent-color: #1a5c40; }
 .area-nombre { font-weight: 600; color: #333; }
-
 .btn-expand { background: none; border: 1px solid #e0ebe5; padding: 4px 10px; border-radius: 20px; font-size: 11px; color: #1a5c40; font-weight: 700; cursor: pointer; transition: all 0.2s; white-space: nowrap; }
 .btn-expand:hover { background: #e0ebe5; }
-
 .area-usuario-panel { margin-top: 10px; padding-top: 10px; border-top: 1px dashed #e0ebe5; }
 .area-panel-content { display: flex; gap: 8px; align-items: center; }
 .select-usuario { flex: 2; padding: 8px 12px; border: 1px solid #1a5c40; border-radius: 6px; font-size: 12px; background: white; font-family: inherit; outline: none; }
-
 .btn-primary { display: inline-flex; align-items: center; gap: 6px; margin-top: 24px; padding: 14px 28px; background: linear-gradient(135deg, #0d3d2a 0%, #1a5c40 100%); color: white; border: none; border-radius: 8px; font-size: 15px; font-weight: 700; cursor: pointer; transition: all 0.25s; box-shadow: 0 4px 12px rgba(13, 61, 42, 0.3); width: 100%; justify-content: center; }
 .btn-primary:hover:not(:disabled) { background: linear-gradient(135deg, #1a5c40 0%, #2d7a55 100%); transform: translateY(-2px); }
 .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
 .btn-icon { width: 18px; height: 18px; object-fit: contain; filter: brightness(0) invert(1); }
-
 .acceso-denegado { display: flex; justify-content: center; align-items: center; min-height: 60vh; }
 .denegado-card { background: white; padding: 48px; border-radius: 16px; box-shadow: 0 8px 30px rgba(13, 61, 42, 0.15); text-align: center; max-width: 500px; border-top: 4px solid #1a5c40; }
 .denegado-card .icono { font-size: 64px; display: block; margin-bottom: 16px; }
