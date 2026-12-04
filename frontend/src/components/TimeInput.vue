@@ -1,38 +1,39 @@
 <!-- frontend/src/components/TimeInput.vue -->
 <template>
-  <div class="time-native-box" :class="{ 'is-small': size === 'small' }">
-    <!-- Zona de texto (Hora:Minutos) -->
-    <div class="time-text-zone">
-      <input 
-        type="text" 
-        v-model="horaStr" 
-        @input="onHoraInput"
-        @blur="onHoraBlur"
-        @keydown.left.prevent="focusPrev"
-        @keydown.right.prevent="focusNext"
-        @focus="$event.target.select()"
-        maxlength="2"
-        placeholder="HH"
-        class="time-field"
-        ref="horaRef"
-      />
-      <span class="separator">:</span>
-      <input 
-        type="text" 
-        v-model="minStr" 
-        @input="onMinInput"
-        @blur="onMinBlur"
-        @keydown.left.prevent="focusPrev"
-        @keydown.right.prevent="focusNext"
-        @focus="$event.target.select()"
-        maxlength="2"
-        placeholder="MM"
-        class="time-field"
-        ref="minRef"
-      />
-    </div>
+  <div class="time-input-box" :class="{ 'is-small': size === 'small' }">
+    <!-- Campo de Hora -->
+    <input 
+      type="text" 
+      v-model="horaStr" 
+      @input="onHoraInput"
+      @blur="onHoraBlur"
+      @keydown.left.prevent="focusPrev"
+      @keydown.right.prevent="focusNext"
+      @focus="$event.target.select()"
+      maxlength="2"
+      placeholder="HH"
+      class="time-field"
+      ref="horaRef"
+    />
+    
+    <span class="separator">:</span>
+    
+    <!-- Campo de Minutos -->
+    <input 
+      type="text" 
+      v-model="minStr" 
+      @input="onMinInput"
+      @blur="onMinBlur"
+      @keydown.left.prevent="focusPrev"
+      @keydown.right.prevent="focusNext"
+      @focus="$event.target.select()"
+      maxlength="2"
+      placeholder="MM"
+      class="time-field"
+      ref="minRef"
+    />
 
-    <!-- Botones AM/PM en lugar del icono del reloj -->
+    <!-- Botones AM/PM integrados al estilo selector -->
     <div class="ampm-segment">
       <button 
         type="button" 
@@ -167,38 +168,33 @@ const setAmPm = (valor) => {
 </script>
 
 <style scoped>
-/* ✅ DISEÑO IDÉNTICO AL INPUT NATIVO */
-.time-native-box {
+/* ✅ CAJA PRINCIPAL: Idéntica al input de fecha */
+.time-input-box {
   display: flex;
-  align-items: stretch;
-  background: #f5faf7;
-  border: 2px solid #e0ebe5;
+  align-items: center;
+  background: #f5faf7; /* Fondo de tus inputs */
+  border: 2px solid #e0ebe5; /* Borde de tus inputs */
   border-radius: 6px;
-  height: 42px;
+  height: 42px; /* Misma altura que el input de fecha */
   box-sizing: border-box;
   transition: all 0.2s;
-  overflow: hidden; /* Para que el segmento AM/PM respete el borde redondeado */
+  overflow: hidden; /* Para que el AM/PM respete el borde */
+  width: 100%;
 }
 
-.time-native-box:focus-within {
+.time-input-box:focus-within {
   border-color: #1a5c40;
   background: white;
   box-shadow: 0 0 0 3px rgba(26, 92, 64, 0.1);
 }
 
-.time-native-box.is-small {
+/* Tamaño pequeño para el panel de áreas */
+.time-input-box.is-small {
   height: 34px;
   border-width: 1px;
 }
 
-/* Zona de texto a la izquierda */
-.time-text-zone {
-  display: flex;
-  align-items: center;
-  padding: 0 8px;
-  flex: 1;
-}
-
+/* Inputs internos (transparentes) */
 .time-field {
   width: 32px;
   border: none;
@@ -217,7 +213,6 @@ const setAmPm = (valor) => {
   font-size: 13px;
 }
 
-/* Selección de texto */
 .time-field::selection {
   background: #4ade80;
   color: #0d3d2a;
@@ -234,15 +229,16 @@ const setAmPm = (valor) => {
   font-size: 13px;
 }
 
-/* ✅ Segmento AM/PM a la derecha (donde iba el reloj) */
+/* ✅ BOTONES AM/PM (Integrados a la derecha) */
 .ampm-segment {
   display: flex;
   align-items: center;
-  border-left: 1px solid #e0ebe5; /* Línea divisoria */
+  border-left: 1px solid #e0ebe5; /* Línea separadora */
   padding: 2px;
+  margin-left: auto; /* Empuja los botones a la derecha */
 }
 
-.time-native-box.is-small .ampm-segment {
+.time-input-box.is-small .ampm-segment {
   padding: 1px;
 }
 
@@ -268,7 +264,7 @@ const setAmPm = (valor) => {
   color: #1a5c40;
 }
 
-/* Botón activo (Verde institucional) */
+/* Botón activo (Verde) */
 .ampm-segment button.active {
   background: #1a5c40;
   color: white;
