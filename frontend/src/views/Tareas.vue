@@ -41,7 +41,7 @@
             </select>
           </div>
 
-          <!-- ✅ Fecha y Hora General con nuevo Selector -->
+          <!-- ✅ Fecha y Hora General con nuevo Componente -->
           <div class="field">
             <label>Fecha Límite General</label>
             <div class="date-input-group">
@@ -50,12 +50,7 @@
                 type="date" 
                 class="input-date" 
               />
-              <select v-model="nuevaTarea.hora_limite" class="input-time">
-                <option value="" disabled>Hora</option>
-                <option v-for="hora in opcionesHoras" :key="hora.valor" :value="hora.valor">
-                  {{ hora.label }}
-                </option>
-              </select>
+              <TimeInput v-model="nuevaTarea.hora_limite" />
             </div>
           </div>
         </div>
@@ -124,13 +119,8 @@
                           type="date" 
                           class="input-date-small" 
                         />
-                        <!-- ✅ Selector de hora por área -->
-                        <select v-model="areasHoras[area.id]" class="input-time-small">
-                          <option value="">Hora</option>
-                          <option v-for="hora in opcionesHoras" :key="hora.valor" :value="hora.valor">
-                            {{ hora.label }}
-                          </option>
-                        </select>
+                        <!-- ✅ Componente en tamaño pequeño -->
+                        <TimeInput v-model="areasHoras[area.id]" size="small" />
                       </div>
                     </div>
                   </div>
@@ -154,6 +144,7 @@ import { ref, onMounted, computed } from 'vue';
 import { useRouter } from 'vue-router';
 import { useAuthStore } from '../store/auth';
 import api from '../services/api';
+import TimeInput from '../components/TimeInput.vue'; // ✅ IMPORTAMOS EL COMPONENTE
 
 const router = useRouter();
 const authStore = useAuthStore();
@@ -166,20 +157,7 @@ const areasUsuarios = ref({});
 const areasFechas = ref({});
 const areasHoras = ref({});
 
-// ✅ GENERADOR DE HORAS (5 en 5 minutos)
-const opcionesHoras = computed(() => {
-  const lista = [];
-  for (let h = 0; h < 24; h++) {
-    for (let m = 0; m < 60; m += 5) {
-      const valor = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
-      const ampm = h >= 12 ? 'p. m.' : 'a. m.';
-      const hora12 = h % 12 || 12;
-      const label = `${String(hora12).padStart(2, '0')}:${String(m).padStart(2, '0')} ${ampm}`;
-      lista.push({ valor, label });
-    }
-  }
-  return lista;
-});
+// (Ya no necesitamos la constante opcionesHoras, la borramos)
 
 const areasAgrupadas = computed(() => {
   const grupos = {};
@@ -257,7 +235,6 @@ const crearTarea = async () => {
   }
 
   try {
-    // ✅ Combinar fecha y hora general
     let fechaGeneralCompleta = null;
     if (nuevaTarea.value.fecha_limite) {
       const hora = nuevaTarea.value.hora_limite || '23:59';
@@ -290,7 +267,6 @@ const crearTarea = async () => {
     
     alert(`✅ ${response.data.message}`);
     
-    // Limpiar formulario
     nuevaTarea.value = { titulo: '', descripcion: '', prioridad: 'media', fecha_limite: '', hora_limite: '' };
     areasSeleccionadas.value = [];
     areasUsuarios.value = {};
@@ -328,13 +304,13 @@ h1 { color: #0d3d2a; font-size: 28px; font-weight: 800; display: flex; align-ite
 .field input, .field select, .field textarea { width: 100%; padding: 10px 14px; border: 2px solid #e0ebe5; border-radius: 6px; font-size: 14px; font-family: inherit; transition: all 0.2s; background: #f5faf7; box-sizing: border-box; }
 .field input:focus, .field select:focus, .field textarea:focus { outline: none; border-color: #1a5c40; background: white; box-shadow: 0 0 0 3px rgba(26, 92, 64, 0.1); }
 
-/* ✅ NUEVOS ESTILOS PARA LOS INPUTS DE FECHA Y HORA */
+/* ✅ ESTILOS DE FECHA */
 .date-input-group {
   display: flex;
   gap: 8px;
 }
 
-.input-date, .input-time {
+.input-date {
   padding: 8px 12px;
   border: 2px solid #e0ebe5;
   border-radius: 6px;
@@ -342,37 +318,34 @@ h1 { color: #0d3d2a; font-size: 28px; font-weight: 800; display: flex; align-ite
   background: white;
   font-family: inherit;
   transition: all 0.2s;
+  flex: 2;
 }
 
-.input-date:focus, .input-time:focus {
+.input-date:focus {
   outline: none;
   border-color: #1a5c40;
   box-shadow: 0 0 0 3px rgba(26, 92, 64, 0.1);
 }
-
-.input-date { flex: 2; }
-.input-time { flex: 1; cursor: pointer; }
 
 /* Estilos para inputs de fecha por área */
 .date-input-group-small {
   display: flex;
   gap: 4px;
   flex: 1;
+  align-items: center;
 }
 
-.input-date-small, .input-time-small {
+.input-date-small {
   padding: 6px 8px;
   border: 1px solid #e0ebe5;
   border-radius: 4px;
   font-size: 12px;
   background: white;
   font-family: inherit;
+  flex: 1.5;
 }
 
-.input-date-small { flex: 1.5; }
-.input-time-small { flex: 1; cursor: pointer; }
-
-.input-date-small:focus, .input-time-small:focus {
+.input-date-small:focus {
   outline: none;
   border-color: #1a5c40;
 }

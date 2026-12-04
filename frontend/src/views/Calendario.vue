@@ -43,13 +43,8 @@
           </div>
           <div class="field">
             <label>Hora de Inicio *</label>
-            <!-- SELECTOR PERSONALIZADO DE HORA -->
-            <select v-model="nuevoEvento.hora_inicio" class="time-select" required>
-              <option value="" disabled>Selecciona hora</option>
-              <option v-for="hora in opcionesHoras" :key="hora.valor" :value="hora.valor">
-                {{ hora.label }}
-              </option>
-            </select>
+            <!-- ✅ COMPONENTE REEMPLAZA EL SELECT -->
+            <TimeInput v-model="nuevoEvento.hora_inicio" />
           </div>
         </div>
 
@@ -60,13 +55,8 @@
           </div>
           <div class="field">
             <label>Hora de Fin</label>
-            <!-- SELECTOR PERSONALIZADO DE HORA -->
-            <select v-model="nuevoEvento.hora_fin" class="time-select">
-              <option value="">Sin hora fin</option>
-              <option v-for="hora in opcionesHoras" :key="hora.valor" :value="hora.valor">
-                {{ hora.label }}
-              </option>
-            </select>
+            <!-- ✅ COMPONENTE REEMPLAZA EL SELECT -->
+            <TimeInput v-model="nuevoEvento.hora_fin" />
           </div>
         </div>
 
@@ -122,6 +112,7 @@ import dayGridPlugin from '@fullcalendar/daygrid';
 import timeGridPlugin from '@fullcalendar/timegrid';
 import interactionPlugin from '@fullcalendar/interaction';
 import api from '../services/api';
+import TimeInput from '../components/TimeInput.vue'; // ✅ IMPORTAMOS EL COMPONENTE
 
 const router = useRouter();
 
@@ -142,26 +133,8 @@ const nuevoEvento = ref({
   todo_el_dia: false
 });
 
-// ✅ GENERADOR DE HORAS (5 en 5 minutos)
-const opcionesHoras = computed(() => {
-  const lista = [];
-  for (let h = 0; h < 24; h++) {
-    for (let m = 0; m < 60; m += 5) {
-      // Valor real para enviar al backend (24h) -> "14:05"
-      const valor = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
-      
-      // Formato para mostrar (12h) -> "02:05 p. m."
-      const ampm = h >= 12 ? 'p. m.' : 'a. m.';
-      const hora12 = h % 12 || 12;
-      const label = `${String(hora12).padStart(2, '0')}:${String(m).padStart(2, '0')} ${ampm}`;
-      
-      lista.push({ valor, label });
-    }
-  }
-  return lista;
-});
+// (Ya no necesitamos la constante opcionesHoras, la borramos)
 
-// Función para obtener fecha y hora actual (redondeada a 5 min)
 const obtenerFechaHoraActual = () => {
   const ahora = new Date();
   
@@ -170,11 +143,9 @@ const obtenerFechaHoraActual = () => {
   const dia = String(ahora.getDate()).padStart(2, '0');
   const fechaActual = `${año}-${mes}-${dia}`;
   
-  // Redondear minutos al múltiplo de 5 más cercano
   let hora = ahora.getHours();
   let minutos = Math.round(ahora.getMinutes() / 5) * 5;
   
-  // Si redondea a 60, pasa a la siguiente hora
   if (minutos === 60) {
     hora += 1;
     minutos = 0;
@@ -185,7 +156,6 @@ const obtenerFechaHoraActual = () => {
   return { fecha: fechaActual, hora: horaActual };
 };
 
-// Abrir modal para crear
 const abrirModal = () => {
   const { fecha, hora } = obtenerFechaHoraActual();
   
@@ -203,7 +173,6 @@ const abrirModal = () => {
   mostrarModal.value = true;
 };
 
-// Preparar edición desde el modal de detalles
 const prepararEdicion = () => {
   const evento = eventoSeleccionado.value;
   
@@ -239,7 +208,6 @@ const prepararEdicion = () => {
   mostrarModal.value = true;
 };
 
-// Guardar evento (crear o editar)
 const guardarEvento = async () => {
   if (!nuevoEvento.value.titulo || !nuevoEvento.value.fecha_inicio || !nuevoEvento.value.hora_inicio) {
     alert('El título, la fecha de inicio y la hora de inicio son obligatorios');
@@ -279,7 +247,6 @@ const guardarEvento = async () => {
   }
 };
 
-// Manejar clic en evento
 const handleEventClick = (info) => {
   const { tipo, tareaId, eventoId, descripcion } = info.event.extendedProps;
   
@@ -299,7 +266,6 @@ const handleEventClick = (info) => {
   }
 };
 
-// Cargar eventos
 const cargarEventos = async () => {
   try {
     const response = await api.get('/calendario/eventos');
@@ -310,7 +276,6 @@ const cargarEventos = async () => {
   }
 };
 
-// Eliminar evento
 const eliminarEventoDesdeModal = async () => {
   if (!confirm('¿Estás seguro de que quieres eliminar este evento?')) return;
 
@@ -325,7 +290,6 @@ const eliminarEventoDesdeModal = async () => {
   }
 };
 
-// Formatear fecha
 const formatDate = (date) => {
   if (!date) return '';
   return new Date(date).toLocaleString('es-MX', {
@@ -334,7 +298,6 @@ const formatDate = (date) => {
   });
 };
 
-// Configuración del Calendario
 const calendarOptions = ref({
   plugins: [dayGridPlugin, timeGridPlugin, interactionPlugin],
   initialView: 'dayGridMonth',
@@ -358,268 +321,47 @@ onMounted(() => {
 </script>
 
 <style scoped>
-.page-container {
-  max-width: 1300px;
-  margin: 0 auto;
-}
-
-.header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 24px;
-  padding-bottom: 16px;
-  border-bottom: 3px solid #1a5c40;
-}
-
-.header h1 {
-  font-size: 28px;
-  color: #0d3d2a;
-  font-weight: 800;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin: 0;
-}
-
-.title-icon {
-  width: 32px;
-  height: 32px;
-  object-fit: contain;
-}
-
-.subtitle {
-  color: #666;
-  font-size: 14px;
-  margin-top: 4px;
-}
-
-.calendar-container {
-  background: white;
-  padding: 24px;
-  border-radius: 14px;
-  box-shadow: 0 2px 8px rgba(13, 61, 42, 0.08);
-  border-top: 4px solid #1a5c40;
-}
-
-.btn-primary {
-  padding: 10px 24px;
-  background: linear-gradient(135deg, #0d3d2a 0%, #1a5c40 100%);
-  color: white;
-  border: none;
-  border-radius: 8px;
-  font-size: 14px;
-  font-weight: 700;
-  cursor: pointer;
-  transition: all 0.2s;
-}
-
-.btn-primary:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(13, 61, 42, 0.3);
-}
+.page-container { max-width: 1300px; margin: 0 auto; }
+.header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; padding-bottom: 16px; border-bottom: 3px solid #1a5c40; }
+.header h1 { font-size: 28px; color: #0d3d2a; font-weight: 800; display: flex; align-items: center; gap: 10px; margin: 0; }
+.title-icon { width: 32px; height: 32px; object-fit: contain; }
+.subtitle { color: #666; font-size: 14px; margin-top: 4px; }
+.calendar-container { background: white; padding: 24px; border-radius: 14px; box-shadow: 0 2px 8px rgba(13, 61, 42, 0.08); border-top: 4px solid #1a5c40; }
+.btn-primary { padding: 10px 24px; background: linear-gradient(135deg, #0d3d2a 0%, #1a5c40 100%); color: white; border: none; border-radius: 8px; font-size: 14px; font-weight: 700; cursor: pointer; transition: all 0.2s; }
+.btn-primary:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(13, 61, 42, 0.3); }
 
 /* Modal */
-.modal-overlay {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: rgba(0,0,0,0.5);
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  z-index: 1000;
-}
-
-.modal-content {
-  background: white;
-  padding: 24px;
-  border-radius: 12px;
-  width: 100%;
-  max-width: 500px;
-  box-shadow: 0 10px 30px rgba(0,0,0,0.2);
-}
-
-.modal-content h2 {
-  color: #0d3d2a;
-  margin-bottom: 16px;
-  font-weight: 800;
-}
-
-.field {
-  margin-bottom: 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.field label {
-  font-size: 13px;
-  font-weight: 700;
-  color: #333;
-}
-
-.field input,
-.field textarea,
-.field select {
-  padding: 10px;
-  border: 2px solid #e0ebe5;
-  border-radius: 6px;
-  font-family: inherit;
-  font-size: 14px;
-  background-color: white;
-}
-
-.field input:focus,
-.field textarea:focus,
-.field select:focus {
-  outline: none;
-  border-color: #1a5c40;
-}
-
-/* Estilo específico para el selector de tiempo */
-.time-select {
-  cursor: pointer;
-  color: #333;
-}
-
-.form-row {
-  display: flex;
-  gap: 12px;
-}
-
-.form-row .field {
-  flex: 1;
-}
-
-.checkbox-field {
-  flex-direction: row;
-  align-items: center;
-  gap: 8px;
-}
-
-.checkbox-field input {
-  width: auto;
-}
-
-.modal-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 12px;
-  margin-top: 24px;
-}
-
-.btn-cancel {
-  padding: 10px 20px;
-  background: #f0f0f0;
-  border: none;
-  border-radius: 6px;
-  cursor: pointer;
-  font-weight: 600;
-}
-
-.btn-save {
-  padding: 10px 20px;
-  background: #1a5c40;
-  color: white;
-  border: none;
-  border-radius: 6px;
-  cursor: pointer;
-  font-weight: 600;
-}
-
-.btn-save:hover {
-  background: #0d3d2a;
-}
-
-.btn-danger {
-  padding: 10px 20px;
-  background: #ffebee;
-  color: #b71c1c;
-  border: none;
-  border-radius: 6px;
-  cursor: pointer;
-  font-weight: 600;
-}
-
-.btn-danger:hover {
-  background: #f44336;
-  color: white;
-}
+.modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); display: flex; justify-content: center; align-items: center; z-index: 1000; }
+.modal-content { background: white; padding: 24px; border-radius: 12px; width: 100%; max-width: 500px; box-shadow: 0 10px 30px rgba(0,0,0,0.2); }
+.modal-content h2 { color: #0d3d2a; margin-bottom: 16px; font-weight: 800; }
+.field { margin-bottom: 16px; display: flex; flex-direction: column; gap: 4px; }
+.field label { font-size: 13px; font-weight: 700; color: #333; }
+.field input, .field textarea, .field select { padding: 10px; border: 2px solid #e0ebe5; border-radius: 6px; font-family: inherit; font-size: 14px; background-color: white; }
+.field input:focus, .field textarea:focus, .field select:focus { outline: none; border-color: #1a5c40; }
+.form-row { display: flex; gap: 12px; }
+.form-row .field { flex: 1; }
+.checkbox-field { flex-direction: row; align-items: center; gap: 8px; }
+.checkbox-field input { width: auto; }
+.modal-actions { display: flex; justify-content: flex-end; gap: 12px; margin-top: 24px; }
+.btn-cancel { padding: 10px 20px; background: #f0f0f0; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; }
+.btn-save { padding: 10px 20px; background: #1a5c40; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; }
+.btn-save:hover { background: #0d3d2a; }
+.btn-danger { padding: 10px 20px; background: #ffebee; color: #b71c1c; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; }
+.btn-danger:hover { background: #f44336; color: white; }
 
 /* Detalle del evento */
-.evento-detalle {
-  background: #f5faf7;
-  padding: 16px;
-  border-radius: 8px;
-  border-left: 4px solid #2196F3;
-  margin-bottom: 20px;
-}
-
-.evento-detalle h3 {
-  color: #0d3d2a;
-  margin-bottom: 8px;
-  font-size: 18px;
-}
-
-.evento-descripcion {
-  color: #555;
-  margin-bottom: 16px;
-  font-style: italic;
-}
-
-.evento-info p {
-  color: #333;
-  margin-bottom: 4px;
-  font-size: 14px;
-}
+.evento-detalle { background: #f5faf7; padding: 16px; border-radius: 8px; border-left: 4px solid #2196F3; margin-bottom: 20px; }
+.evento-detalle h3 { color: #0d3d2a; margin-bottom: 8px; font-size: 18px; }
+.evento-descripcion { color: #555; margin-bottom: 16px; font-style: italic; }
+.evento-info p { color: #333; margin-bottom: 4px; font-size: 14px; }
 
 /* Personalización de FullCalendar */
-:deep(.fc) {
-  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-}
-
-:deep(.fc .fc-button-primary) {
-  background-color: #1a5c40;
-  border-color: #1a5c40;
-  font-weight: 600;
-}
-
-:deep(.fc .fc-button-primary:hover) {
-  background-color: #0d3d2a;
-  border-color: #0d3d2a;
-}
-
-:deep(.fc .fc-button-primary:not(:disabled).fc-button-active) {
-  background-color: #0d3d2a;
-  border-color: #0d3d2a;
-}
-
-:deep(.fc-theme-standard td), 
-:deep(.fc-theme-standard th),
-:deep(.fc-theme-standard .fc-scrollgrid) {
-  border-color: #e0ebe5;
-}
-
-:deep(.fc .fc-col-header-cell-cushion),
-:deep(.fc .fc-daygrid-day-number) {
-  color: #0d3d2a;
-  font-weight: 700;
-}
-
-:deep(.fc .fc-toolbar-title) {
-  color: #0d3d2a;
-  font-weight: 800;
-  text-transform: capitalize;
-}
-
-:deep(.fc-event) {
-  cursor: pointer;
-  padding: 2px 4px;
-  border-radius: 4px;
-  font-size: 11px;
-  font-weight: 600;
-}
+:deep(.fc) { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+:deep(.fc .fc-button-primary) { background-color: #1a5c40; border-color: #1a5c40; font-weight: 600; }
+:deep(.fc .fc-button-primary:hover) { background-color: #0d3d2a; border-color: #0d3d2a; }
+:deep(.fc .fc-button-primary:not(:disabled).fc-button-active) { background-color: #0d3d2a; border-color: #0d3d2a; }
+:deep(.fc-theme-standard td), :deep(.fc-theme-standard th), :deep(.fc-theme-standard .fc-scrollgrid) { border-color: #e0ebe5; }
+:deep(.fc .fc-col-header-cell-cushion), :deep(.fc .fc-daygrid-day-number) { color: #0d3d2a; font-weight: 700; }
+:deep(.fc .fc-toolbar-title) { color: #0d3d2a; font-weight: 800; text-transform: capitalize; }
+:deep(.fc-event) { cursor: pointer; padding: 2px 4px; border-radius: 4px; font-size: 11px; font-weight: 600; }
 </style>
