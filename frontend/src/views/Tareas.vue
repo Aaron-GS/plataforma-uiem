@@ -41,23 +41,24 @@
             </select>
           </div>
 
-          <!-- ✅ FECHA Y HORA SEPARADAS EN DOS COLUMNAS -->
-          <div class="field">
-            <label>Fecha Límite General</label>
-            <input 
-              v-model="nuevaTarea.fecha_limite" 
-              type="date" 
-              class="input-date-full" 
-            />
-          </div>
-
-          <div class="field">
-            <label>Hora Límite</label>
-            <input 
-              v-model="nuevaTarea.hora_limite" 
-              type="time" 
-              class="input-time-full disable-picker" 
-            />
+          <!-- ✅ CONTENEDOR DE FECHA Y HORA EN UNA SOLA COLUMNA -->
+          <div class="date-time-wrapper">
+            <div class="sub-field">
+              <label>Fecha Límite General</label>
+              <input 
+                v-model="nuevaTarea.fecha_limite" 
+                type="date" 
+                class="input-date" 
+              />
+            </div>
+            <div class="sub-field">
+              <label>Hora Límite</label>
+              <input 
+                v-model="nuevaTarea.hora_limite" 
+                type="time" 
+                class="input-time disable-picker" 
+              />
+            </div>
           </div>
         </div>
 
@@ -306,13 +307,23 @@ h1 { color: #0d3d2a; font-size: 28px; font-weight: 800; display: flex; align-ite
 .form-container h2 { margin-bottom: 16px; color: #0d3d2a; font-weight: 800; }
 .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 .field.full-width { grid-column: 1 / -1; }
-.field label { display: block; font-weight: 700; margin-bottom: 4px; font-size: 13px; color: #0d3d2a; }
+.field label, .sub-field label { display: block; font-weight: 700; margin-bottom: 4px; font-size: 13px; color: #0d3d2a; }
 .field input, .field select, .field textarea { width: 100%; padding: 10px 14px; border: 2px solid #e0ebe5; border-radius: 6px; font-size: 14px; font-family: inherit; transition: all 0.2s; background: #f5faf7; box-sizing: border-box; }
 .field input:focus, .field select:focus, .field textarea:focus { outline: none; border-color: #1a5c40; background: white; box-shadow: 0 0 0 3px rgba(26, 92, 64, 0.1); }
 
-/* ✅ NUEVOS ESTILOS: Inputs al 100% de su columna */
-.input-date-full, .input-time-full {
-  width: 100%;
+/* ✅ NUEVO DISEÑO: Fecha y Hora en la misma columna */
+.date-time-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.date-time-wrapper .sub-field {
+  display: flex;
+  flex-direction: column;
+}
+
+.input-date, .input-time {
   padding: 10px 14px;
   border: 2px solid #e0ebe5;
   border-radius: 6px;
@@ -321,16 +332,17 @@ h1 { color: #0d3d2a; font-size: 28px; font-weight: 800; display: flex; align-ite
   font-family: inherit;
   transition: all 0.2s;
   box-sizing: border-box;
+  width: 100%;
 }
 
-.input-date-full:focus, .input-time-full:focus {
+.input-date:focus, .input-time:focus {
   outline: none;
   border-color: #1a5c40;
   background: white;
   box-shadow: 0 0 0 3px rgba(26, 92, 64, 0.1);
 }
 
-.input-time-full { cursor: pointer; }
+.input-time { cursor: pointer; }
 
 /* Estilos para inputs de fecha por área */
 .date-input-group-small {
