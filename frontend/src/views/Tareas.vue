@@ -41,20 +41,26 @@
             </select>
           </div>
 
-          <!-- ✅ VOLVEMOS AL INPUT NATIVO -->
-          <div class="field">
-            <label>Fecha Límite General</label>
-            <div class="date-input-group">
+          <!-- ✅ Fecha y Hora General con títulos separados -->
+          <div class="date-time-group">
+            <div class="field">
+              <label>Fecha Límite General</label>
               <input 
                 v-model="nuevaTarea.fecha_limite" 
                 type="date" 
                 class="input-date" 
               />
-              <input 
-                v-model="nuevaTarea.hora_limite" 
-                type="time" 
-                class="input-time" 
-              />
+            </div>
+            <div class="field">
+              <label>Hora Límite</label>
+              <!-- Input de tiempo con truco CSS para ocultar el menú -->
+              <div class="time-wrapper">
+                <input 
+                  v-model="nuevaTarea.hora_limite" 
+                  type="time" 
+                  class="input-time" 
+                />
+              </div>
             </div>
           </div>
         </div>
@@ -123,12 +129,13 @@
                           type="date" 
                           class="input-date-small" 
                         />
-                        <!-- ✅ INPUT NATIVO -->
-                        <input 
-                          v-model="areasHoras[area.id]" 
-                          type="time" 
-                          class="input-time-small" 
-                        />
+                        <div class="time-wrapper">
+                          <input 
+                            v-model="areasHoras[area.id]" 
+                            type="time" 
+                            class="input-time-small" 
+                          />
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -152,8 +159,6 @@ import { ref, onMounted, computed } from 'vue';
 import { useRouter } from 'vue-router';
 import { useAuthStore } from '../store/auth';
 import api from '../services/api';
-
-// ✅ Quitamos la importación de TimeInput
 
 const router = useRouter();
 const authStore = useAuthStore();
@@ -298,7 +303,6 @@ onMounted(() => {
 </script>
 
 <style scoped>
-/* Tus estilos se mantienen exactamente igual */
 .page-container { max-width: 1000px; margin: 0 auto; }
 h1 { color: #0d3d2a; font-size: 28px; font-weight: 800; display: flex; align-items: center; gap: 10px; margin: 0 0 4px 0; }
 .title-icon { width: 32px; height: 32px; object-fit: contain; }
@@ -312,32 +316,64 @@ h1 { color: #0d3d2a; font-size: 28px; font-weight: 800; display: flex; align-ite
 .field input, .field select, .field textarea { width: 100%; padding: 10px 14px; border: 2px solid #e0ebe5; border-radius: 6px; font-size: 14px; font-family: inherit; transition: all 0.2s; background: #f5faf7; box-sizing: border-box; }
 .field input:focus, .field select:focus, .field textarea:focus { outline: none; border-color: #1a5c40; background: white; box-shadow: 0 0 0 3px rgba(26, 92, 64, 0.1); }
 
-/* ✅ ESTILOS DEL INPUT NATIVO DE HORA */
-.date-input-group {
-  display: flex;
-  gap: 8px;
+/* ✅ NUEVO DISEÑO PARA FECHA Y HORA */
+.date-time-group {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
 }
 
-.input-date, .input-time {
-  padding: 8px 12px;
+/* Caja contenedora para el truco del CSS */
+.time-wrapper {
+  position: relative;
+  width: 100%;
+}
+
+/* Input de tiempo nativo */
+.input-time {
+  width: 100%;
+  padding: 10px 14px;
   border: 2px solid #e0ebe5;
   border-radius: 6px;
   font-size: 14px;
-  background: white;
+  background: #f5faf7;
   font-family: inherit;
   transition: all 0.2s;
+  cursor: pointer;
+  box-sizing: border-box;
+  height: 42px; /* Misma altura que el input de fecha */
 }
 
-.input-date:focus, .input-time:focus {
+.input-time:focus {
   outline: none;
   border-color: #1a5c40;
+  background: white;
   box-shadow: 0 0 0 3px rgba(26, 92, 64, 0.1);
 }
 
-.input-date { flex: 2; }
-.input-time { flex: 1; cursor: pointer; }
+/* ✅ EL TRUCO: Ocultar la barra desplegable en navegadores WebKit (Chrome, Edge, Safari) */
+.input-time::-webkit-calendar-picker-indicator {
+  /* Hacemos invisible la barra que sale al hacer clic */
+  opacity: 0;
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+}
 
-/* Estilos para inputs de fecha por área */
+/* Opcional: Si quieres que el icono del reloj se vea pero no abra la barra */
+/* Si prefieres que se vea el icono, comenta el bloque de arriba y descomenta este: */
+/*
+.input-time::-webkit-calendar-picker-indicator {
+  cursor: pointer;
+  filter: invert(0.5); 
+}
+*/
+
+/* Estilos para los inputs de fecha por área (se mantienen igual) */
 .date-input-group-small {
   display: flex;
   gap: 4px;
@@ -361,7 +397,7 @@ h1 { color: #0d3d2a; font-size: 28px; font-weight: 800; display: flex; align-ite
   border-color: #1a5c40;
 }
 
-/* ... (El resto de tus estilos se mantienen igual) ... */
+/* ... (El resto de tus estilos de áreas se mantienen igual) ... */
 .areas-section { margin-top: 24px; border: 2px solid #e0ebe5; border-radius: 10px; overflow: hidden; background: #f5faf7; }
 .areas-header { display: flex; justify-content: space-between; align-items: center; padding: 12px 20px; background: linear-gradient(135deg, #0d3d2a 0%, #1a5c40 100%); color: white; }
 .areas-header h3 { font-size: 14px; margin: 0; color: white; font-weight: 700; display: flex; align-items: center; gap: 8px; }
