@@ -7,10 +7,13 @@
       v-model="horaStr" 
       @input="onHoraInput"
       @blur="onHoraBlur"
+      @keydown.left.prevent="focusPrev"
+      @keydown.right.prevent="focusNext"
       @focus="$event.target.select()"
       maxlength="2"
       placeholder="HH"
       class="time-field"
+      ref="horaRef"
     />
     
     <span class="separator">:</span>
@@ -21,10 +24,13 @@
       v-model="minStr" 
       @input="onMinInput"
       @blur="onMinBlur"
+      @keydown.left.prevent="focusPrev"
+      @keydown.right.prevent="focusNext"
       @focus="$event.target.select()"
       maxlength="2"
       placeholder="MM"
       class="time-field"
+      ref="minRef"
     />
 
     <!-- Selector AM / PM -->
@@ -48,7 +54,7 @@
 </template>
 
 <script setup>
-import { ref, watch } from 'vue';
+import { ref, watch, onMounted } from 'vue';
 
 const props = defineProps({
   modelValue: { type: String, default: '' },
@@ -57,11 +63,14 @@ const props = defineProps({
 
 const emit = defineEmits(['update:modelValue']);
 
+const horaRef = ref(null);
+const minRef = ref(null);
+
 const horaStr = ref('');
 const minStr = ref('');
 const ampm = ref('a. m.');
 
-// Convertir de 24h (14:30) a 12h (02:30 p. m.)
+// Convertir de 24h a 12h para mostrar
 const parsearTiempo = (valor24) => {
   if (!valor24) {
     horaStr.value = '';
@@ -105,14 +114,13 @@ watch(() => props.modelValue, (nuevo) => {
   parsearTiempo(nuevo);
 }, { immediate: true });
 
-// ✅ Lógica de entrada: Solo permite números, máximo 2 dígitos
+// Lógica de entrada (solo números)
 const onHoraInput = (e) => {
-  let val = e.target.value.replace(/\D/g, ''); // Quita letras
+  let val = e.target.value.replace(/\D/g, '');
   horaStr.value = val;
-  
-  // Si ya hay 2 dígitos, salta a minutos
   if (val.length === 2) {
-    e.target.nextElementSibling.nextElementSibling?.focus();
+    minRef.value?.focus();
+    minRef.value?.select();
   }
   emitirTiempo();
 };
@@ -120,14 +128,13 @@ const onHoraInput = (e) => {
 const onMinInput = (e) => {
   let val = e.target.value.replace(/\D/g, '');
   minStr.value = val;
-  
   if (val.length === 2) {
-    e.target.blur(); // Quita el foco al terminar
+    e.target.blur();
   }
   emitirTiempo();
 };
 
-// ✅ Formateo al salir del campo (pone el 0 si falta)
+// Formateo al salir del campo
 const onHoraBlur = () => {
   let val = parseInt(horaStr.value, 10);
   if (isNaN(val) || val < 1) val = 12;
@@ -144,6 +151,21 @@ const onMinBlur = () => {
   emitirTiempo();
 };
 
+// ✅ Navegación con flechas izquierda/derecha
+const focusPrev = (e) => {
+  if (e.target === minRef.value) {
+    horaRef.value?.focus();
+    horaRef.value?.select();
+  }
+};
+
+const focusNext = (e) => {
+  if (e.target === horaRef.value) {
+    minRef.value?.focus();
+    minRef.value?.select();
+  }
+};
+
 const setAmPm = (valor) => {
   ampm.value = valor;
   emitirTiempo();
@@ -151,7 +173,6 @@ const setAmPm = (valor) => {
 </script>
 
 <style scoped>
-/* Contenedor con el diseño de tus inputs */
 .time-input-box {
   display: flex;
   align-items: center;
@@ -176,7 +197,6 @@ const setAmPm = (valor) => {
   border-width: 1px;
 }
 
-/* Inputs de texto normales */
 .time-field {
   width: 32px;
   border: none;
@@ -195,7 +215,7 @@ const setAmPm = (valor) => {
   font-size: 13px;
 }
 
-/* Selección de texto (el azul/verde al hacer clic) */
+/* Selección de texto (fondo verde institucional) */
 .time-field::selection {
   background: #4ade80;
   color: #0d3d2a;
@@ -213,7 +233,6 @@ const setAmPm = (valor) => {
   font-size: 13px;
 }
 
-/* Botones AM / PM */
 .ampm-switch {
   display: flex;
   background: #e0ebe5;
