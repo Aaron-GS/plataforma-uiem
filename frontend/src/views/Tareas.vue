@@ -41,33 +41,25 @@
             </select>
           </div>
 
-          <!-- ✅ CONTENEDOR DE FECHA Y HORA -->
-          <div class="date-time-wrapper">
-            <div class="sub-field">
-              <label>Fecha Límite General</label>
-              <input 
-                v-model="nuevaTarea.fecha_limite" 
-                type="date" 
-                class="input-date" 
-              />
-            </div>
-            <div class="sub-field">
-              <label>Hora Límite</label>
-              <input 
-                v-model="nuevaTarea.hora_limite" 
-                type="time" 
-                class="input-time disable-picker" 
-              />
-            </div>
-          </div>
-
-          <!-- ✅ NUEVO RECUADRO INFORMATIVO -->
-          <div class="field info-panel">
-            <div class="info-content">
-              <span class="info-icon">💡</span>
-              <div>
-                <strong>Asignación de Áreas</strong>
-                <p>Puedes personalizar la fecha y hora para cada área específica en la sección inferior.</p>
+          <!-- ✅ FECHA Y HORA EN LA MISMA FILA Y CON SUS TÍTULOS -->
+          <div class="field">
+            <label>Fecha y Hora Límite</label>
+            <div class="date-time-row">
+              <div class="sub-field">
+                <label>Fecha</label>
+                <input 
+                  v-model="nuevaTarea.fecha_limite" 
+                  type="date" 
+                  class="input-date" 
+                />
+              </div>
+              <div class="sub-field">
+                <label>Hora</label>
+                <input 
+                  v-model="nuevaTarea.hora_limite" 
+                  type="time" 
+                  class="input-time disable-picker" 
+                />
               </div>
             </div>
           </div>
@@ -316,24 +308,25 @@ h1 { color: #0d3d2a; font-size: 28px; font-weight: 800; display: flex; align-ite
 
 .form-container { background: white; padding: 24px; border-radius: 12px; box-shadow: 0 2px 8px rgba(13, 61, 42, 0.08); border-top: 4px solid #1a5c40; }
 .form-container h2 { margin-bottom: 16px; color: #0d3d2a; font-weight: 800; }
-.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; } /* ✅ Alineación superior */
 .field.full-width { grid-column: 1 / -1; }
 .field label, .sub-field label { display: block; font-weight: 700; margin-bottom: 4px; font-size: 13px; color: #0d3d2a; }
 .field input, .field select, .field textarea { width: 100%; padding: 10px 14px; border: 2px solid #e0ebe5; border-radius: 6px; font-size: 14px; font-family: inherit; transition: all 0.2s; background: #f5faf7; box-sizing: border-box; }
 .field input:focus, .field select:focus, .field textarea:focus { outline: none; border-color: #1a5c40; background: white; box-shadow: 0 0 0 3px rgba(26, 92, 64, 0.1); }
 
-/* ✅ NUEVO DISEÑO: Fecha y Hora en la misma columna */
-.date-time-wrapper {
+/* ✅ NUEVO DISEÑO: Fecha y Hora en la misma línea */
+.date-time-row {
   display: flex;
-  flex-direction: column;
-  gap: 12px;
+  gap: 8px;
 }
 
-.date-time-wrapper .sub-field {
+.date-time-row .sub-field {
+  flex: 1;
   display: flex;
   flex-direction: column;
 }
 
+/* Hacemos que los inputs de fecha y hora ocupen el 100% de su sub-columna */
 .input-date, .input-time {
   padding: 10px 14px;
   border: 2px solid #e0ebe5;
@@ -354,44 +347,6 @@ h1 { color: #0d3d2a; font-size: 28px; font-weight: 800; display: flex; align-ite
 }
 
 .input-time { cursor: pointer; }
-
-/* ✅ ESTILOS DEL RECUADRO INFORMATIVO */
-.info-panel {
-  background: #f5faf7;
-  border: 2px dashed #e0ebe5;
-  border-radius: 8px;
-  padding: 16px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 100%;
-}
-
-.info-content {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  max-width: 300px;
-}
-
-.info-icon {
-  font-size: 24px;
-  line-height: 1;
-}
-
-.info-content strong {
-  display: block;
-  color: #0d3d2a;
-  font-size: 14px;
-  margin-bottom: 4px;
-}
-
-.info-content p {
-  color: #666;
-  font-size: 12px;
-  line-height: 1.4;
-  margin: 0;
-}
 
 /* Estilos para inputs de fecha por área */
 .date-input-group-small {
