@@ -216,21 +216,19 @@ const getEvidenciasArea = (areaId) => {
   return evidencias.value.filter(e => e.area_id === areaId);
 };
 
-// ✅ FUNCIÓN PARA GENERAR EL PDF CON LOGO Y HORA LÍMITE
+// ✅ FUNCIÓN PARA GENERAR EL PDF CON LOGO MÁS GRANDE
 const descargarPDF = async () => {
   generandoPDF.value = true;
   try {
-    // 1. Cargar la imagen del logo importada
+    // 1. Cargar la imagen del logo
     const img = new Image();
-    img.src = logoUIEM; // ✅ Usamos la variable importada
+    img.src = logoUIEM; 
     
-    // Esperamos a que la imagen cargue
     await new Promise((resolve, reject) => {
       img.onload = resolve;
       img.onerror = reject;
     });
 
-    // Creamos un canvas temporal para obtener el Base64 de la imagen
     const canvas = document.createElement('canvas');
     canvas.width = img.width;
     canvas.height = img.height;
@@ -242,43 +240,50 @@ const descargarPDF = async () => {
     const doc = new jsPDF();
     const primaryColor = [13, 61, 42]; 
 
-    // --- ENCABEZADO CON LOGO ---
-    // Insertamos el logo (x, y, ancho, alto)
-    doc.addImage(imgData, 'PNG', 15, 10, 20, 20);
+    // --- ENCABEZADO CON LOGO MÁS GRANDE ---
+    // Aumentamos el tamaño del logo a 40x40 mm
+    const logoWidth = 40; 
+    const logoHeight = 40;
+    const pageWidth = doc.internal.pageSize.getWidth();
+    
+    // Recalculamos la posición X para que siga centrado
+    const xPos = (pageWidth / 2) - (logoWidth / 2);
 
-    // Textos del encabezado (desplazados a la derecha para no tapar el logo)
+    // Insertamos el logo
+    doc.addImage(imgData, 'PNG', xPos, 10, logoWidth, logoHeight);
+
+    // Textos del encabezado (bajamos un poco la Y para dar espacio al logo grande)
     doc.setFontSize(16);
     doc.setTextColor(...primaryColor);
-    doc.text('UNIVERSIDAD INTERCULTURAL DEL ESTADO DE MÉXICO', 40, 18);
+    doc.text('UNIVERSIDAD INTERCULTURAL DEL ESTADO DE MÉXICO', 105, 58, { align: 'center' });
     
     doc.setFontSize(12);
     doc.setTextColor(100, 100, 100);
-    doc.text('Reporte de Tarea', 40, 25);
+    doc.text('Reporte de Tarea', 105, 65, { align: 'center' });
     
     // Línea divisoria
     doc.setDrawColor(...primaryColor);
     doc.setLineWidth(1);
-    doc.line(15, 35, 195, 35);
+    doc.line(15, 72, 195, 72); 
 
-    // 3. Información General de la Tarea
+    // 3. Información General de la Tarea (Bajamos todas las Y un poco)
     doc.setFontSize(12);
     doc.setTextColor(0, 0, 0);
-    doc.text(`Título: ${tarea.value.titulo}`, 15, 45);
-    doc.text(`Prioridad: ${tarea.value.prioridad.toUpperCase()}`, 15, 52);
+    doc.text(`Título: ${tarea.value.titulo}`, 15, 82);
+    doc.text(`Prioridad: ${tarea.value.prioridad.toUpperCase()}`, 15, 89);
     
-    // ✅ CORREGIDO: Separar Fecha y Hora
-    doc.text(`Fecha Límite: ${formatDateOnly(tarea.value.fecha_limite)}`, 15, 59);
-    doc.text(`Hora Límite: ${formatTimeOnly(tarea.value.fecha_limite)}`, 15, 66);
+    doc.text(`Fecha Límite: ${formatDateOnly(tarea.value.fecha_limite)}`, 15, 96);
+    doc.text(`Hora Límite: ${formatTimeOnly(tarea.value.fecha_limite)}`, 15, 103);
     
-    doc.text(`Creado por: ${tarea.value.creador?.nombre} ${tarea.value.creador?.apellidos}`, 15, 73);
+    doc.text(`Creado por: ${tarea.value.creador?.nombre} ${tarea.value.creador?.apellidos}`, 15, 110);
     
     // Descripción
-    doc.text('Descripción:', 15, 85);
+    doc.text('Descripción:', 15, 122);
     doc.setFontSize(10);
     const splitDesc = doc.splitTextToSize(tarea.value.descripcion || 'Sin descripción', 180);
-    doc.text(splitDesc, 15, 92);
+    doc.text(splitDesc, 15, 129);
 
-    // 4. Tabla de Áreas y Estados
+    // 4. Tabla de Áreas y Estados (Bajamos la tabla)
     const tableData = tarea.value.areas_asignadas.map(ta => [
       ta.area?.nombre || 'N/A',
       ta.asignado ? `${ta.asignado.nombre} ${ta.asignado.apellidos}` : 'Sin asignar',
@@ -286,7 +291,7 @@ const descargarPDF = async () => {
     ]);
 
     autoTable(doc, {
-      startY: 105, // Posición donde inicia la tabla
+      startY: 140, // La tabla inicia más abajo
       head: [['Área', 'Asignado a', 'Estado']],
       body: tableData,
       theme: 'grid',
@@ -314,7 +319,7 @@ const descargarPDF = async () => {
 
   } catch (error) {
     console.error('Error al generar PDF:', error);
-    alert('Hubo un error al generar el PDF. Revisa la consola para más detalles.');
+    alert('Hubo un error al generar el PDF.');
   } finally {
     generandoPDF.value = false;
   }
