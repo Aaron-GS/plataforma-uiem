@@ -41,7 +41,7 @@
             </select>
           </div>
 
-          <!-- ✅ CONTENEDOR DE FECHA Y HORA EN UNA SOLA COLUMNA -->
+          <!-- ✅ CONTENEDOR DE FECHA Y HORA -->
           <div class="date-time-wrapper">
             <div class="sub-field">
               <label>Fecha Límite General</label>
@@ -58,6 +58,17 @@
                 type="time" 
                 class="input-time disable-picker" 
               />
+            </div>
+          </div>
+
+          <!-- ✅ NUEVO RECUADRO INFORMATIVO -->
+          <div class="field info-panel">
+            <div class="info-content">
+              <span class="info-icon">💡</span>
+              <div>
+                <strong>Asignación de Áreas</strong>
+                <p>Puedes personalizar la fecha y hora para cada área específica en la sección inferior.</p>
+              </div>
             </div>
           </div>
         </div>
@@ -343,6 +354,44 @@ h1 { color: #0d3d2a; font-size: 28px; font-weight: 800; display: flex; align-ite
 }
 
 .input-time { cursor: pointer; }
+
+/* ✅ ESTILOS DEL RECUADRO INFORMATIVO */
+.info-panel {
+  background: #f5faf7;
+  border: 2px dashed #e0ebe5;
+  border-radius: 8px;
+  padding: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+}
+
+.info-content {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  max-width: 300px;
+}
+
+.info-icon {
+  font-size: 24px;
+  line-height: 1;
+}
+
+.info-content strong {
+  display: block;
+  color: #0d3d2a;
+  font-size: 14px;
+  margin-bottom: 4px;
+}
+
+.info-content p {
+  color: #666;
+  font-size: 12px;
+  line-height: 1.4;
+  margin: 0;
+}
 
 /* Estilos para inputs de fecha por área */
 .date-input-group-small {
