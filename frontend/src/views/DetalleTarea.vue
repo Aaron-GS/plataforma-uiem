@@ -60,8 +60,6 @@
           </div>
         </div>
 
-        <!-- ... (El resto de tu código de acciones y áreas se mantiene exactamente igual) ... -->
-        
         <!-- ACCIONES GENERALES (Solo para Admin) -->
         <div v-if="esAdmin" class="acciones-panel" style="background: white;">
           <h3><img src="/src/assets/icons/icon-acciones.png" alt="" class="section-icon" /> Confirmación Final de la Tarea</h3>
@@ -174,7 +172,7 @@ const authStore = useAuthStore();
 const tarea = ref(null);
 const evidencias = ref([]);
 const loading = ref(true);
-const generandoPDF = ref(false); // ✅ Variable para el botón
+const generandoPDF = ref(false);
 
 const esAdmin = computed(() => authStore.isSuperAdmin);
 
@@ -215,44 +213,70 @@ const getEvidenciasArea = (areaId) => {
   return evidencias.value.filter(e => e.area_id === areaId);
 };
 
-// ✅ FUNCIÓN PARA GENERAR EL PDF
-const descargarPDF = () => {
+// ✅ FUNCIÓN PARA GENERAR EL PDF CON LOGO Y HORA LÍMITE
+const descargarPDF = async () => {
   generandoPDF.value = true;
   try {
+    // 1. Cargar la imagen del logo para convertirla a Base64
+    const img = new Image();
+    img.src = '/src/assets/icons/logo-uiem.png'; // Asegúrate de que esta ruta sea correcta en tu proyecto
+    
+    // Esperamos a que la imagen cargue
+    await new Promise((resolve, reject) => {
+      img.onload = resolve;
+      img.onerror = reject;
+    });
+
+    // Creamos un canvas temporal para obtener el Base64 de la imagen
+    const canvas = document.createElement('canvas');
+    canvas.width = img.width;
+    canvas.height = img.height;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(img, 0, 0);
+    const imgData = canvas.toDataURL('image/png');
+
+    // 2. Configurar el documento PDF
     const doc = new jsPDF();
-    
-    // Configuración de fuentes y colores
-    const primaryColor = [13, 61, 42]; // Verde institucional
-    
-    // 1. Encabezado
-    doc.setFontSize(18);
+    const primaryColor = [13, 61, 42]; 
+
+    // --- ENCABEZADO CON LOGO ---
+    // Insertamos el logo (x, y, ancho, alto)
+    // Como el logo tiene fondo blanco circular, lo ponemos a la izquierda
+    doc.addImage(imgData, 'PNG', 15, 10, 20, 20);
+
+    // Textos del encabezado (desplazados a la derecha para no tapar el logo)
+    doc.setFontSize(16);
     doc.setTextColor(...primaryColor);
-    doc.text('UNIVERSIDAD INTERCULTURAL DEL ESTADO DE MÉXICO', 105, 20, { align: 'center' });
+    doc.text('UNIVERSIDAD INTERCULTURAL DEL ESTADO DE MÉXICO', 40, 18);
     
-    doc.setFontSize(14);
+    doc.setFontSize(12);
     doc.setTextColor(100, 100, 100);
-    doc.text('Reporte de Tarea', 105, 30, { align: 'center' });
+    doc.text('Reporte de Tarea', 40, 25);
     
     // Línea divisoria
     doc.setDrawColor(...primaryColor);
     doc.setLineWidth(1);
-    doc.line(20, 35, 190, 35);
+    doc.line(15, 35, 195, 35);
 
-    // 2. Información General de la Tarea
+    // 3. Información General de la Tarea
     doc.setFontSize(12);
     doc.setTextColor(0, 0, 0);
-    doc.text(`Título: ${tarea.value.titulo}`, 20, 45);
-    doc.text(`Prioridad: ${tarea.value.prioridad.toUpperCase()}`, 20, 52);
-    doc.text(`Fecha Límite: ${formatDateOnly(tarea.value.fecha_limite)} - ${formatTimeOnly(tarea.value.fecha_limite)}`, 20, 59);
-    doc.text(`Creado por: ${tarea.value.creador?.nombre} ${tarea.value.creador?.apellidos}`, 20, 66);
+    doc.text(`Título: ${tarea.value.titulo}`, 15, 45);
+    doc.text(`Prioridad: ${tarea.value.prioridad.toUpperCase()}`, 15, 52);
+    
+    // ✅ CORREGIDO: Separar Fecha y Hora
+    doc.text(`Fecha Límite: ${formatDateOnly(tarea.value.fecha_limite)}`, 15, 59);
+    doc.text(`Hora Límite: ${formatTimeOnly(tarea.value.fecha_limite)}`, 15, 66);
+    
+    doc.text(`Creado por: ${tarea.value.creador?.nombre} ${tarea.value.creador?.apellidos}`, 15, 73);
     
     // Descripción
-    doc.text('Descripción:', 20, 78);
+    doc.text('Descripción:', 15, 85);
     doc.setFontSize(10);
-    const splitDesc = doc.splitTextToSize(tarea.value.descripcion || 'Sin descripción', 170);
-    doc.text(splitDesc, 20, 85);
+    const splitDesc = doc.splitTextToSize(tarea.value.descripcion || 'Sin descripción', 180);
+    doc.text(splitDesc, 15, 92);
 
-    // 3. Tabla de Áreas y Estados
+    // 4. Tabla de Áreas y Estados
     const tableData = tarea.value.areas_asignadas.map(ta => [
       ta.area?.nombre || 'N/A',
       ta.asignado ? `${ta.asignado.nombre} ${ta.asignado.apellidos}` : 'Sin asignar',
@@ -260,7 +284,7 @@ const descargarPDF = () => {
     ]);
 
     autoTable(doc, {
-      startY: 100, // Posición donde inicia la tabla
+      startY: 105, // Posición donde inicia la tabla
       head: [['Área', 'Asignado a', 'Estado']],
       body: tableData,
       theme: 'grid',
@@ -269,7 +293,7 @@ const descargarPDF = () => {
       alternateRowStyles: { fillColor: [245, 250, 247] }
     });
 
-    // 4. Pie de página
+    // 5. Pie de página
     const pageCount = doc.internal.getNumberOfPages();
     for(let i = 1; i <= pageCount; i++) {
       doc.setPage(i);
@@ -288,7 +312,7 @@ const descargarPDF = () => {
 
   } catch (error) {
     console.error('Error al generar PDF:', error);
-    alert('Hubo un error al generar el PDF.');
+    alert('Hubo un error al generar el PDF. Asegúrate de que el logo exista en la ruta correcta.');
   } finally {
     generandoPDF.value = false;
   }
@@ -359,28 +383,13 @@ onMounted(() => {
 </script>
 
 <style scoped>
+/* TUS ESTILOS SE MANTIENEN EXACTAMENTE IGUAL */
 .page-container { max-width: 1000px; margin: 0 auto; }
 .btn-back { background: none; border: none; color: #1a5c40; font-size: 15px; cursor: pointer; padding: 8px 0; margin-bottom: 20px; font-weight: 700; }
 .detalle-container { background: white; border-radius: 14px; padding: 24px; box-shadow: 0 2px 8px rgba(13, 61, 42, 0.08); border-top: 4px solid #1a5c40; }
 
-/* ✅ HEADER CON EL BOTÓN PDF */
-.detalle-header { 
-  display: flex; 
-  justify-content: space-between; 
-  align-items: flex-start; 
-  margin-bottom: 24px; 
-  padding-bottom: 16px; 
-  border-bottom: 2px solid #e0ebe5; 
-  gap: 16px; 
-  flex-wrap: wrap; 
-}
-
-.header-title-area {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
+.detalle-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 24px; padding-bottom: 16px; border-bottom: 2px solid #e0ebe5; gap: 16px; flex-wrap: wrap; }
+.header-title-area { display: flex; flex-direction: column; gap: 8px; }
 .detalle-header h1 { font-size: 24px; color: #0d3d2a; margin: 0; font-weight: 800; }
 
 .btn-pdf {
@@ -397,18 +406,9 @@ onMounted(() => {
   align-items: center;
   gap: 6px;
 }
+.btn-pdf:hover:not(:disabled) { background: #f44336; color: white; }
+.btn-pdf:disabled { opacity: 0.5; cursor: not-allowed; }
 
-.btn-pdf:hover:not(:disabled) {
-  background: #f44336;
-  color: white;
-}
-
-.btn-pdf:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-/* El resto de tus estilos se mantienen exactamente igual */
 .estado { font-size: 13px; font-weight: 700; padding: 6px 16px; border-radius: 20px; text-transform: uppercase; white-space: nowrap; width: fit-content; }
 .estado.pendiente { background: #fff3e0; color: #e65100; }
 .estado.en_proceso { background: #e3f2fd; color: #0d47a1; }
