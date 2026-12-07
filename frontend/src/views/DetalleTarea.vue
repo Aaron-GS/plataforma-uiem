@@ -216,7 +216,7 @@ const getEvidenciasArea = (areaId) => {
   return evidencias.value.filter(e => e.area_id === areaId);
 };
 
-// ✅ FUNCIÓN PARA GENERAR EL PDF CON LOGO GRANDE A LA IZQUIERDA
+// ✅ FUNCIÓN PARA GENERAR EL PDF CENTRADO Y COMPACTO
 const descargarPDF = async () => {
   generandoPDF.value = true;
   try {
@@ -240,45 +240,48 @@ const descargarPDF = async () => {
     const doc = new jsPDF();
     const primaryColor = [13, 61, 42]; 
 
-    // --- ENCABEZADO CON LOGO A LA IZQUIERDA ---
-    // Mantenemos el tamaño grande (40x40)
-    const logoWidth = 40; 
-    const logoHeight = 40;
+    // --- ENCABEZADO CENTRADO Y COMPACTO ---
+    const logoWidth = 30; 
+    const logoHeight = 30;
+    const pageWidth = doc.internal.pageSize.getWidth();
     
-    // Lo posicionamos a la izquierda (x = 15)
-    doc.addImage(imgData, 'PNG', 15, 10, logoWidth, logoHeight);
+    // Calculamos la posición X para centrar
+    const xPos = (pageWidth / 2) - (logoWidth / 2);
 
-    // Textos del encabezado (alineados a la derecha del logo)
-    // Como el logo mide 40 y empieza en 15, los textos inician en x = 60
-    doc.setFontSize(16);
-    doc.setTextColor(...primaryColor);
-    doc.text('UNIVERSIDAD INTERCULTURAL DEL ESTADO DE MÉXICO', 60, 22);
-    
+    // Insertamos el logo más arriba (Y = 10)
+    doc.addImage(imgData, 'PNG', xPos, 10, logoWidth, logoHeight);
+
+    // ✅ Primero el "Reporte de Tarea" (Y = 45)
     doc.setFontSize(12);
-    doc.setTextColor(100, 100, 100);
-    doc.text('Reporte de Tarea', 60, 30);
+    doc.setTextColor(100, 100, 100); // Gris
+    doc.text('Reporte de Tarea', 105, 45, { align: 'center' });
     
-    // Línea divisoria (la bajamos un poco para que quede debajo del logo grande)
+    // ✅ Después el nombre de la Universidad (Y = 53)
+    doc.setFontSize(14);
+    doc.setTextColor(...primaryColor); // Verde
+    doc.text('UNIVERSIDAD INTERCULTURAL DEL ESTADO DE MÉXICO', 105, 53, { align: 'center' });
+    
+    // Línea divisoria más arriba (Y = 60)
     doc.setDrawColor(...primaryColor);
     doc.setLineWidth(1);
-    doc.line(15, 55, 195, 55); 
+    doc.line(15, 60, 195, 60); 
 
     // 3. Información General de la Tarea
     doc.setFontSize(12);
     doc.setTextColor(0, 0, 0);
-    doc.text(`Título: ${tarea.value.titulo}`, 15, 65);
-    doc.text(`Prioridad: ${tarea.value.prioridad.toUpperCase()}`, 15, 72);
+    doc.text(`Título: ${tarea.value.titulo}`, 15, 70);
+    doc.text(`Prioridad: ${tarea.value.prioridad.toUpperCase()}`, 15, 77);
     
-    doc.text(`Fecha Límite: ${formatDateOnly(tarea.value.fecha_limite)}`, 15, 79);
-    doc.text(`Hora Límite: ${formatTimeOnly(tarea.value.fecha_limite)}`, 15, 86);
+    doc.text(`Fecha Límite: ${formatDateOnly(tarea.value.fecha_limite)}`, 15, 84);
+    doc.text(`Hora Límite: ${formatTimeOnly(tarea.value.fecha_limite)}`, 15, 91);
     
-    doc.text(`Creado por: ${tarea.value.creador?.nombre} ${tarea.value.creador?.apellidos}`, 15, 93);
+    doc.text(`Creado por: ${tarea.value.creador?.nombre} ${tarea.value.creador?.apellidos}`, 15, 98);
     
     // Descripción
-    doc.text('Descripción:', 15, 105);
+    doc.text('Descripción:', 15, 110);
     doc.setFontSize(10);
     const splitDesc = doc.splitTextToSize(tarea.value.descripcion || 'Sin descripción', 180);
-    doc.text(splitDesc, 15, 112);
+    doc.text(splitDesc, 15, 117);
 
     // 4. Tabla de Áreas y Estados
     const tableData = tarea.value.areas_asignadas.map(ta => [
@@ -288,7 +291,7 @@ const descargarPDF = async () => {
     ]);
 
     autoTable(doc, {
-      startY: 125, 
+      startY: 130, // La tabla inicia un poco más arriba
       head: [['Área', 'Asignado a', 'Estado']],
       body: tableData,
       theme: 'grid',
