@@ -166,7 +166,7 @@ import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 
 // ✅ IMPORTAMOS EL LOGO (ESTO SOLUCIONA EL ERROR)
-import logoUIEM from '../assets/icons/logo-uiem.png';
+import logoUIEM from '../assets/icons/logo-UIEMM.png';
 
 const route = useRoute();
 const router = useRouter();
