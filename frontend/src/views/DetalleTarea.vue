@@ -165,6 +165,9 @@ import Comentarios from '../components/Comentarios.vue';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 
+// ✅ IMPORTAMOS EL LOGO (ESTO SOLUCIONA EL ERROR)
+import logoUIEM from '../assets/icons/logo-uiem.png';
+
 const route = useRoute();
 const router = useRouter();
 const authStore = useAuthStore();
@@ -217,9 +220,9 @@ const getEvidenciasArea = (areaId) => {
 const descargarPDF = async () => {
   generandoPDF.value = true;
   try {
-    // 1. Cargar la imagen del logo para convertirla a Base64
+    // 1. Cargar la imagen del logo importada
     const img = new Image();
-    img.src = '/src/assets/icons/logo-uiem.png'; // Asegúrate de que esta ruta sea correcta en tu proyecto
+    img.src = logoUIEM; // ✅ Usamos la variable importada
     
     // Esperamos a que la imagen cargue
     await new Promise((resolve, reject) => {
@@ -241,7 +244,6 @@ const descargarPDF = async () => {
 
     // --- ENCABEZADO CON LOGO ---
     // Insertamos el logo (x, y, ancho, alto)
-    // Como el logo tiene fondo blanco circular, lo ponemos a la izquierda
     doc.addImage(imgData, 'PNG', 15, 10, 20, 20);
 
     // Textos del encabezado (desplazados a la derecha para no tapar el logo)
@@ -312,7 +314,7 @@ const descargarPDF = async () => {
 
   } catch (error) {
     console.error('Error al generar PDF:', error);
-    alert('Hubo un error al generar el PDF. Asegúrate de que el logo exista en la ruta correcta.');
+    alert('Hubo un error al generar el PDF. Revisa la consola para más detalles.');
   } finally {
     generandoPDF.value = false;
   }
