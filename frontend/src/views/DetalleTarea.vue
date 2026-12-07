@@ -8,8 +8,16 @@
     <div v-else-if="tarea" class="detalle-container">
       <!-- HEADER -->
       <div class="detalle-header">
-        <h1>{{ tarea.titulo }}</h1>
-        <span class="estado" :class="tarea.estado">{{ getEstadoLabel(tarea.estado) }}</span>
+        <div class="header-title-area">
+          <h1>{{ tarea.titulo }}</h1>
+          <span class="estado" :class="tarea.estado">{{ getEstadoLabel(tarea.estado) }}</span>
+        </div>
+        
+        <!-- ✅ NUEVO BOTÓN DE PDF -->
+        <button @click="descargarPDF" class="btn-pdf" :disabled="generandoPDF">
+          <span v-if="!generandoPDF">📄 Descargar Reporte PDF</span>
+          <span v-else>⏳ Generando...</span>
+        </button>
       </div>
 
       <div class="detalle-body">
@@ -28,19 +36,14 @@
             <span class="label">Prioridad</span>
             <span class="value prioridad" :class="tarea.prioridad">{{ tarea.prioridad.toUpperCase() }}</span>
           </div>
-          
-          <!-- ✅ FECHA LÍMITE -->
           <div class="info-item">
             <span class="label">Fecha Límite</span>
             <span class="value">{{ formatDateOnly(tarea.fecha_limite) }}</span>
           </div>
-          
-          <!-- ✅ HORA LÍMITE (NUEVO) -->
           <div class="info-item">
             <span class="label">Hora Límite</span>
             <span class="value">{{ formatTimeOnly(tarea.fecha_limite) }}</span>
           </div>
-
           <div class="info-item">
             <span class="label">Creado por</span>
             <span class="value">{{ tarea.creador?.nombre }} {{ tarea.creador?.apellidos }}</span>
@@ -57,6 +60,8 @@
           </div>
         </div>
 
+        <!-- ... (El resto de tu código de acciones y áreas se mantiene exactamente igual) ... -->
+        
         <!-- ACCIONES GENERALES (Solo para Admin) -->
         <div v-if="esAdmin" class="acciones-panel" style="background: white;">
           <h3><img src="/src/assets/icons/icon-acciones.png" alt="" class="section-icon" /> Confirmación Final de la Tarea</h3>
@@ -158,6 +163,10 @@ import api from '../services/api';
 import SubirEvidencia from '../components/SubirEvidencia.vue';
 import Comentarios from '../components/Comentarios.vue';
 
+// ✅ IMPORTAMOS LAS LIBRERÍAS PARA EL PDF
+import jsPDF from 'jspdf';
+import autoTable from 'jspdf-autotable';
+
 const route = useRoute();
 const router = useRouter();
 const authStore = useAuthStore();
@@ -165,6 +174,7 @@ const authStore = useAuthStore();
 const tarea = ref(null);
 const evidencias = ref([]);
 const loading = ref(true);
+const generandoPDF = ref(false); // ✅ Variable para el botón
 
 const esAdmin = computed(() => authStore.isSuperAdmin);
 
@@ -205,11 +215,88 @@ const getEvidenciasArea = (areaId) => {
   return evidencias.value.filter(e => e.area_id === areaId);
 };
 
-// ✅ CORREGIDO: Ahora apunta a la ruta que actualiza la Tarea General
+// ✅ FUNCIÓN PARA GENERAR EL PDF
+const descargarPDF = () => {
+  generandoPDF.value = true;
+  try {
+    const doc = new jsPDF();
+    
+    // Configuración de fuentes y colores
+    const primaryColor = [13, 61, 42]; // Verde institucional
+    
+    // 1. Encabezado
+    doc.setFontSize(18);
+    doc.setTextColor(...primaryColor);
+    doc.text('UNIVERSIDAD INTERCULTURAL DEL ESTADO DE MÉXICO', 105, 20, { align: 'center' });
+    
+    doc.setFontSize(14);
+    doc.setTextColor(100, 100, 100);
+    doc.text('Reporte de Tarea', 105, 30, { align: 'center' });
+    
+    // Línea divisoria
+    doc.setDrawColor(...primaryColor);
+    doc.setLineWidth(1);
+    doc.line(20, 35, 190, 35);
+
+    // 2. Información General de la Tarea
+    doc.setFontSize(12);
+    doc.setTextColor(0, 0, 0);
+    doc.text(`Título: ${tarea.value.titulo}`, 20, 45);
+    doc.text(`Prioridad: ${tarea.value.prioridad.toUpperCase()}`, 20, 52);
+    doc.text(`Fecha Límite: ${formatDateOnly(tarea.value.fecha_limite)} - ${formatTimeOnly(tarea.value.fecha_limite)}`, 20, 59);
+    doc.text(`Creado por: ${tarea.value.creador?.nombre} ${tarea.value.creador?.apellidos}`, 20, 66);
+    
+    // Descripción
+    doc.text('Descripción:', 20, 78);
+    doc.setFontSize(10);
+    const splitDesc = doc.splitTextToSize(tarea.value.descripcion || 'Sin descripción', 170);
+    doc.text(splitDesc, 20, 85);
+
+    // 3. Tabla de Áreas y Estados
+    const tableData = tarea.value.areas_asignadas.map(ta => [
+      ta.area?.nombre || 'N/A',
+      ta.asignado ? `${ta.asignado.nombre} ${ta.asignado.apellidos}` : 'Sin asignar',
+      getEstadoLabel(ta.estado)
+    ]);
+
+    autoTable(doc, {
+      startY: 100, // Posición donde inicia la tabla
+      head: [['Área', 'Asignado a', 'Estado']],
+      body: tableData,
+      theme: 'grid',
+      headStyles: { fillColor: primaryColor, textColor: [255, 255, 255] },
+      styles: { fontSize: 10 },
+      alternateRowStyles: { fillColor: [245, 250, 247] }
+    });
+
+    // 4. Pie de página
+    const pageCount = doc.internal.getNumberOfPages();
+    for(let i = 1; i <= pageCount; i++) {
+      doc.setPage(i);
+      doc.setFontSize(8);
+      doc.setTextColor(150, 150, 150);
+      doc.text(
+        `Generado el ${new Date().toLocaleString('es-MX')} - Página ${i} de ${pageCount}`,
+        105, 
+        doc.internal.pageSize.height - 10, 
+        { align: 'center' }
+      );
+    }
+
+    // Guardar el archivo
+    doc.save(`Reporte_Tarea_${tarea.value.id}_${new Date().toISOString().split('T')[0]}.pdf`);
+
+  } catch (error) {
+    console.error('Error al generar PDF:', error);
+    alert('Hubo un error al generar el PDF.');
+  } finally {
+    generandoPDF.value = false;
+  }
+};
+
 const confirmarTareaGeneral = async () => {
   if (!confirm('¿Estás seguro de cerrar esta tarea como COMPLETADA en su totalidad?')) return;
   try {
-    // Usamos PUT a /tareas/:id (que corresponde a actualizarTarea en el backend)
     await api.put(`/tareas/${tarea.value.id}`, { estado: 'completada' });
     await cargarTarea();
   } catch (error) {
@@ -224,7 +311,6 @@ const cambiarEstadoArea = async (areaId, nuevoEstado) => {
     return;
   }
   try {
-    // Apunta a actualizarEstadoArea en el backend
     await api.put(`/tareas/${tarea.value.id}/areas/${areaId}`, { estado: nuevoEstado });
     await cargarTarea();
   } catch (error) {
@@ -263,11 +349,7 @@ const formatDateOnly = (d) => {
 const formatTimeOnly = (d) => {
   if (!d) return 'Sin hora';
   const date = new Date(d);
-  return date.toLocaleTimeString('es-MX', { 
-    hour: '2-digit', 
-    minute: '2-digit',
-    hour12: true 
-  });
+  return date.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', hour12: true });
 };
 
 onMounted(() => {
@@ -280,9 +362,54 @@ onMounted(() => {
 .page-container { max-width: 1000px; margin: 0 auto; }
 .btn-back { background: none; border: none; color: #1a5c40; font-size: 15px; cursor: pointer; padding: 8px 0; margin-bottom: 20px; font-weight: 700; }
 .detalle-container { background: white; border-radius: 14px; padding: 24px; box-shadow: 0 2px 8px rgba(13, 61, 42, 0.08); border-top: 4px solid #1a5c40; }
-.detalle-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; padding-bottom: 16px; border-bottom: 2px solid #e0ebe5; gap: 16px; flex-wrap: wrap; }
-.detalle-header h1 { font-size: 24px; color: #0d3d2a; margin: 0; flex: 1; font-weight: 800; }
-.estado { font-size: 13px; font-weight: 700; padding: 6px 16px; border-radius: 20px; text-transform: uppercase; white-space: nowrap; }
+
+/* ✅ HEADER CON EL BOTÓN PDF */
+.detalle-header { 
+  display: flex; 
+  justify-content: space-between; 
+  align-items: flex-start; 
+  margin-bottom: 24px; 
+  padding-bottom: 16px; 
+  border-bottom: 2px solid #e0ebe5; 
+  gap: 16px; 
+  flex-wrap: wrap; 
+}
+
+.header-title-area {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.detalle-header h1 { font-size: 24px; color: #0d3d2a; margin: 0; font-weight: 800; }
+
+.btn-pdf {
+  background: #ffebee;
+  color: #b71c1c;
+  border: 1px solid #ffcdd2;
+  padding: 8px 16px;
+  border-radius: 6px;
+  font-weight: 700;
+  font-size: 13px;
+  cursor: pointer;
+  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.btn-pdf:hover:not(:disabled) {
+  background: #f44336;
+  color: white;
+}
+
+.btn-pdf:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* El resto de tus estilos se mantienen exactamente igual */
+.estado { font-size: 13px; font-weight: 700; padding: 6px 16px; border-radius: 20px; text-transform: uppercase; white-space: nowrap; width: fit-content; }
 .estado.pendiente { background: #fff3e0; color: #e65100; }
 .estado.en_proceso { background: #e3f2fd; color: #0d47a1; }
 .estado.por_validar { background: #f3e5f5; color: #6a1b9a; }
@@ -294,7 +421,6 @@ onMounted(() => {
 .info-item .label { font-size: 11px; color: #888; text-transform: uppercase; font-weight: 700; display: block; margin-bottom: 4px;}
 .info-item .value { font-size: 15px; color: #333; font-weight: 600; }
 .area-chip { display: inline-block; background: #e0ebe5; color: #0d3d2a; padding: 2px 8px; border-radius: 12px; font-size: 12px; font-weight: 600; margin: 2px; }
-
 .acciones-panel { background: #f8f9fa; border: 2px solid #e0ebe5; padding: 20px; border-radius: 10px; margin-bottom: 24px; }
 .acciones-buttons { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
 .btn-action { padding: 10px 20px; border: none; border-radius: 8px; font-size: 14px; font-weight: 700; cursor: pointer; }
@@ -304,7 +430,6 @@ onMounted(() => {
 .btn-action.danger { background: #ffebee; color: #b71c1c; }
 .status-completed { background: #e0ebe5; color: #0d3d2a; padding: 12px 20px; border-radius: 8px; font-weight: 700; width: 100%; text-align: center;}
 .status-info { color: #666; font-style: italic; font-size: 13px; }
-
 .areas-panel { margin-bottom: 24px; }
 .areas-lista-detalle { display: flex; flex-direction: column; gap: 10px; }
 .area-detalle-card { background: white; border: 1px solid #e0ebe5; border-radius: 8px; padding: 12px 16px; box-shadow: 0 2px 4px rgba(0,0,0,0.02); }
@@ -312,7 +437,6 @@ onMounted(() => {
 .area-nombre { font-size: 14px; font-weight: 800; color: #0d3d2a; display: block;}
 .area-categoria { font-size: 10px; color: #888; text-transform: uppercase; font-weight: 700; }
 .area-detalle-info { font-size: 12px; color: #555; margin-bottom: 8px; }
-
 .area-detalle-acciones { display: flex; gap: 8px; margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px dashed #e0ebe5; align-items: center; }
 .admin-actions { display: flex; gap: 8px; width: 100%; }
 .btn-estado { flex: 1; padding: 8px; border: none; border-radius: 6px; font-size: 12px; font-weight: 700; cursor: pointer; transition: all 0.2s; }
@@ -322,7 +446,6 @@ onMounted(() => {
 .btn-estado.danger { background: #ffebee; color: #b71c1c; }
 .btn-estado:hover:not(:disabled) { opacity: 0.8; transform: translateY(-1px); }
 .btn-estado:disabled { opacity: 0.4; cursor: not-allowed; }
-
 .area-evidencias { margin-top: 12px; background: #f8f9fa; padding: 12px; border-radius: 8px; }
 .area-evidencias h5 { font-size: 11px; color: #666; text-transform: uppercase; margin-bottom: 8px; }
 .evidencias-lista-area { display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; }
