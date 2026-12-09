@@ -96,34 +96,47 @@ exports.obtenerEstadisticas = async (req, res) => {
         });
 
                 // ============================================
-        // 6. USUARIOS MÁS ACTIVOS (Top 5)
+        // 6. USUARIOS MÁS ACTIVOS (Top 5) - VERSIÓN SEGURA
         // ============================================
-        const usuariosMasActivos = await Tarea.findAll({
-            // Quitamos el "filtroFecha" aquí para asegurar que siempre traiga datos de usuarios
+        // 1. Contamos cuántas tareas tiene cada ID
+        const conteoUsuarios = await Tarea.findAll({
             where: { 
+                ...filtroFecha,
                 asignada_a: { [Op.not]: null } 
             },
             attributes: [
                 'asignada_a',
                 [Sequelize.fn('COUNT', Sequelize.col('id')), 'count']
             ],
-            include: [
-                { 
-                    model: Usuario, 
-                    as: 'asignado', 
-                    attributes: ['id', 'nombre', 'apellidos'] 
-                }
-            ],
-            group: ['Tarea.asignada_a', 'asignado.id', 'asignado.nombre', 'asignado.apellidos'],
-            order: [[Sequelize.fn('COUNT', Sequelize.col('id')), 'DESC']], // Ordenamos directo por el count
+            group: ['asignada_a'],
+            order: [[Sequelize.literal('count'), 'DESC']],
             limit: 5,
-            raw: true,
-            nest: true
+            raw: true
         });
-        
-        // Imprimimos en consola para ver si trae datos
-        console.log('👤 Usuarios Activos Data:', usuariosMasActivos);
 
+        // 2. Buscamos los nombres de esos IDs
+        let usuariosMasActivos = [];
+        if (conteoUsuarios.length > 0) {
+            const ids = conteoUsuarios.map(u => u.asignada_a);
+            const infoUsuarios = await Usuario.findAll({
+                where: { id: { [Op.in]: ids } },
+                attributes: ['id', 'nombre', 'apellidos'],
+                raw: true
+            });
+
+            // 3. Armamos el JSON final
+            usuariosMasActivos = conteoUsuarios.map(c => {
+                const u = infoUsuarios.find(user => user.id === c.asignada_a);
+                return {
+                    count: c.count,
+                    asignado: u ? { nombre: u.nombre, apellidos: u.apellidos } : { nombre: 'Desconocido', apellidos: '' }
+                };
+            });
+        }
+
+        // Imprimir en consola para verificar
+        console.log('👤 Usuarios Activos:', usuariosMasActivos);
+        
         // ✅ NUEVA CONSULTA: 7. TAREAS POR VENCER (Próximos 7 días)
         const hoy = new Date();
         const en7Dias = new Date();

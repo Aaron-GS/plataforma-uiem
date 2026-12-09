@@ -335,15 +335,16 @@ const renderizarPrioridadChart = () => {
 };
 
 // ✅ GRÁFICA: USUARIOS (Ajustada para asegurar que se dibuje)
+// ✅ GRÁFICA: USUARIOS (Asegurando que no se rompa)
 const renderizarUsuariosChart = () => {
   if (usuariosChartInstance) usuariosChartInstance.destroy();
   if (!usuariosChart.value) return;
   
   const usuarios = stats.value.usuarios_activos || [];
   
-  // Datos para la gráfica
+  // Si no hay datos, mostramos un placeholder
   const labels = usuarios.length > 0 
-    ? usuarios.map(u => `${u.asignado?.nombre || 'Usuario'} ${u.asignado?.apellidos?.charAt(0) || ''}.`)
+    ? usuarios.map(u => `${u.asignado?.nombre || 'Usuario'} ${u.asignado?.apellidos?.charAt(0) || ''}.`) 
     : ['Sin datos'];
     
   const data = usuarios.length > 0 
@@ -367,10 +368,9 @@ const renderizarUsuariosChart = () => {
       maintainAspectRatio: false, 
       plugins: { 
         legend: { display: false },
-        // ✅ Tooltip para ver si hay datos
         tooltip: {
           callbacks: {
-            label: (context) => ` ${context.parsed.y} tareas asignadas`
+            label: (context) => ` ${context.parsed.y} tareas`
           }
         }
       }, 
