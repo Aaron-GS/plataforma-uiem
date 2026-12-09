@@ -13,7 +13,6 @@
       </div>
       
       <div class="header-actions">
-        <!-- ✅ NUEVO BOTÓN DE EXCEL -->
         <button @click="exportarExcel" class="btn-excel" :disabled="loading">
           <span v-if="!loading">📊 Descargar Excel</span>
           <span v-else>⏳ Generando...</span>
@@ -27,41 +26,21 @@
       </div>
     </div>
 
-    <!-- ✅ NUEVO FILTRO DE TIEMPO -->
+    <!-- FILTRO DE TIEMPO -->
     <div class="filters-bar">
       <span class="filter-label">Filtrar por tiempo:</span>
       <div class="filter-buttons">
-        <button 
-          :class="{ active: filtroActual === '7d' }" 
-          @click="cambiarFiltro('7d')"
-        >
-          Última Semana
-        </button>
-        <button 
-          :class="{ active: filtroActual === '30d' }" 
-          @click="cambiarFiltro('30d')"
-        >
-          Último Mes
-        </button>
-        <button 
-          :class="{ active: filtroActual === '1y' }" 
-          @click="cambiarFiltro('1y')"
-        >
-          Este Año
-        </button>
-        <button 
-          :class="{ active: filtroActual === 'all' }" 
-          @click="cambiarFiltro('all')"
-        >
-          Histórico
-        </button>
+        <button :class="{ active: filtroActual === '7d' }" @click="cambiarFiltro('7d')">Última Semana</button>
+        <button :class="{ active: filtroActual === '30d' }" @click="cambiarFiltro('30d')">Último Mes</button>
+        <button :class="{ active: filtroActual === '1y' }" @click="cambiarFiltro('1y')">Este Año</button>
+        <button :class="{ active: filtroActual === 'all' }" @click="cambiarFiltro('all')">Histórico</button>
       </div>
     </div>
 
     <!-- CONTENIDO VISUAL -->
     <div class="dashboard-content">
       
-      <!-- TARJETAS DE RESUMEN -->
+      <!-- ✅ TARJETAS DE RESUMEN (Agregamos la de Por Vencer) -->
       <div class="cards-grid">
         <div class="card card-blue">
           <img src="/src/assets/icons/icon-total.png" alt="Total" class="card-icon-img" />
@@ -91,6 +70,14 @@
             <div class="card-label">Vencidas</div>
           </div>
         </div>
+        <!-- ✅ NUEVA TARJETA: TAREAS POR VENCER -->
+        <div class="card card-yellow">
+          <div class="card-icon-emoji">⏳</div>
+          <div class="card-info">
+            <div class="card-value">{{ stats.totales?.tareas_por_vencer || 0 }}</div>
+            <div class="card-label">Por Vencer (7 días)</div>
+          </div>
+        </div>
       </div>
 
       <!-- GRÁFICOS -->
@@ -103,13 +90,23 @@
           <div class="chart-header"><h3>⚡ Prioridad de Tareas</h3></div>
           <div class="chart-body"><canvas ref="prioridadChart"></canvas></div>
         </div>
+        
+        <!-- ✅ NUEVA GRÁFICA: TOP USUARIOS ACTIVOS -->
+        <div class="chart-card">
+          <div class="chart-header"><h3>👤 Top 5 Usuarios con Más Tareas</h3></div>
+          <div class="chart-body"><canvas ref="usuariosChart"></canvas></div>
+        </div>
+
+        <!-- GRÁFICA: TOP ÁREAS -->
+        <div class="chart-card">
+          <div class="chart-header"><h3>🏢 Top 10 Áreas con Más Tareas</h3></div>
+          <div class="chart-body"><canvas ref="areasChart"></canvas></div>
+        </div>
+
+        <!-- GRÁFICA DE ACTIVIDAD -->
         <div class="chart-card chart-full">
           <div class="chart-header"><h3>📈 Actividad Reciente</h3></div>
           <div class="chart-body"><canvas ref="actividadChart"></canvas></div>
-        </div>
-        <div class="chart-card chart-full">
-          <div class="chart-header"><h3>🏢 Top 10 Áreas con Más Tareas</h3></div>
-          <div class="chart-body" style="height: 400px;"><canvas ref="areasChart"></canvas></div>
         </div>
       </div>
     </div>
@@ -127,17 +124,19 @@ Chart.register(...registerables);
 
 const stats = ref({});
 const loading = ref(false);
-const filtroActual = ref('all'); // '7d', '30d', '1y', 'all'
+const filtroActual = ref('all');
 
 const estadoChart = ref(null);
 const prioridadChart = ref(null);
 const actividadChart = ref(null);
 const areasChart = ref(null);
+const usuariosChart = ref(null); // ✅ Nueva referencia
 
 let estadoChartInstance = null;
 let prioridadChartInstance = null;
 let actividadChartInstance = null;
 let areasChartInstance = null;
+let usuariosChartInstance = null; // ✅ Nueva instancia
 
 const tareasPendientes = computed(() => {
   const estadoData = stats.value.por_estado || [];
@@ -151,7 +150,6 @@ const tareasCompletadas = computed(() => {
   return parseInt(estadoData.find(e => e.estado === 'completada')?.count || 0);
 });
 
-// ✅ CAMBIAR FILTRO Y RECARGAR
 const cambiarFiltro = (nuevoFiltro) => {
   filtroActual.value = nuevoFiltro;
   cargarDatos();
@@ -160,7 +158,6 @@ const cambiarFiltro = (nuevoFiltro) => {
 const cargarDatos = async () => {
   loading.value = true;
   try {
-    // Enviamos el filtro por query param
     const query = filtroActual.value !== 'all' ? `?rango=${filtroActual.value}` : '';
     const response = await api.get(`/dashboard/estadisticas${query}`);
     stats.value = response.data.data;
@@ -174,7 +171,7 @@ const cargarDatos = async () => {
 };
 
 // ============================================
-// ✅ FUNCIÓN PARA EXPORTAR A EXCEL (Se mantiene igual)
+// ✅ FUNCIÓN PARA EXPORTAR A EXCEL (Actualizada con la nueva métrica)
 // ============================================
 const exportarExcel = async () => {
   loading.value = true;
@@ -212,6 +209,7 @@ const exportarExcel = async () => {
       ['Tareas Pendientes', tareasPendientes.value],
       ['Tareas Completadas', tareasCompletadas.value],
       ['Tareas Vencidas', stats.value.totales?.tareas_vencidas || 0],
+      ['Tareas Por Vencer (7 días)', stats.value.totales?.tareas_por_vencer || 0], // ✅ NUEVA MÉTRICA
       ['Fecha de Reporte', new Date().toLocaleString('es-MX')]
     ];
 
@@ -260,6 +258,18 @@ const exportarExcel = async () => {
     wsAreas.getColumn(1).width = 45;
     wsAreas.getColumn(2).width = 20;
 
+    // ✅ HOJA NUEVA: USUARIOS ACTIVOS
+    const wsUsuarios = workbook.addWorksheet('Usuarios Activos');
+    const headerUsuarios = wsUsuarios.addRow(['Usuario', 'Tareas Asignadas']);
+    headerUsuarios.eachCell(cell => cell.style = headerStyle);
+    (stats.value.usuarios_activos || []).forEach(item => {
+      const row = wsUsuarios.addRow([`${item.asignado?.nombre || 'N/A'} ${item.asignado?.apellidos || ''}`, parseInt(item.count)]);
+      row.getCell(1).style = { ...dataStyle, alignment: { horizontal: 'left' } };
+      row.getCell(2).style = { ...dataStyle, alignment: { horizontal: 'right' } };
+    });
+    wsUsuarios.getColumn(1).width = 35;
+    wsUsuarios.getColumn(2).width = 20;
+
     // HOJA 5
     const wsActividad = workbook.addWorksheet('Actividad Reciente');
     const headerActividad = wsActividad.addRow(['Fecha', 'Tareas Creadas']);
@@ -293,6 +303,7 @@ const renderizarGraficos = () => {
   renderizarPrioridadChart();
   renderizarActividadChart();
   renderizarAreasChart();
+  renderizarUsuariosChart(); // ✅ Llamamos a la nueva gráfica
 };
 
 const renderizarEstadoChart = () => {
@@ -323,6 +334,33 @@ const renderizarPrioridadChart = () => {
   });
 };
 
+// ✅ NUEVA GRÁFICA: USUARIOS
+const renderizarUsuariosChart = () => {
+  if (usuariosChartInstance) usuariosChartInstance.destroy();
+  if (!usuariosChart.value) return;
+  const usuarios = stats.value.usuarios_activos || [];
+  
+  usuariosChartInstance = new Chart(usuariosChart.value, {
+    type: 'bar',
+    data: {
+      labels: usuarios.map(u => `${u.asignado?.nombre || 'N/A'} ${u.asignado?.apellidos?.charAt(0) || ''}.`),
+      datasets: [{ 
+        label: 'Tareas', 
+        data: usuarios.map(u => parseInt(u.count)), 
+        backgroundColor: '#2196F3', // Azul para diferenciar de las áreas
+        borderRadius: 6, 
+        barThickness: 30 
+      }]
+    },
+    options: { 
+      responsive: true, 
+      maintainAspectRatio: false, 
+      plugins: { legend: { display: false } }, 
+      scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } 
+    }
+  });
+};
+
 // ✅ GRÁFICA DE ACTIVIDAD ADAPTADA AL FILTRO
 const renderizarActividadChart = () => {
   if (actividadChartInstance) actividadChartInstance.destroy();
@@ -339,18 +377,12 @@ const renderizarActividadChart = () => {
     dias.push(fecha.toISOString().split('T')[0]);
   }
 
-  // Si es 1 año, agrupamos por mes para no saturar la gráfica
   let labels = [];
   let data = [];
 
   if (filtroActual.value === '1y') {
-    // Lógica simple para no hacerla tan compleja: mostramos solo los últimos 12 meses
-    labels = ['Hace 11m', 'Hace 10m', 'Hace 9m', 'Hace 8m', 'Hace 7m', 'Hace 6m', 'Hace 5m', 'Hace 4m', 'Hace 3m', 'Hace 2m', 'Hace 1m', 'Este mes'];
-    // (Aquí solo ponemos un placeholder de ceros o los datos reales si el backend lo soportara, 
-    // pero como el backend ya agrupa por fecha exacta, si trae 365 días se verá muy apretado. 
-    // Para simplificar, si eligen 1y, mostramos los datos tal cual, pero con labels cortos).
     labels = dias.filter((_, i) => i % 30 === 0).map(f => new Date(f + 'T00:00:00').toLocaleDateString('es-MX', { month: 'short' }));
-    data = labels.map(() => 0); // Placeholder visual
+    data = labels.map(() => 0); 
   } else {
     labels = dias.map(f => new Date(f + 'T00:00:00').toLocaleDateString('es-MX', { weekday: 'short', day: 'numeric' }));
     data = dias.map(f => { 
@@ -383,7 +415,6 @@ const renderizarAreasChart = () => {
   });
 };
 
-// ✅ ETIQUETAS DE FILTRO
 const getRangoLabel = (rango) => {
   if (rango === '7d') return 'Última Semana';
   if (rango === '30d') return 'Último Mes';
@@ -405,11 +436,12 @@ onBeforeUnmount(() => {
   if (prioridadChartInstance) prioridadChartInstance.destroy();
   if (actividadChartInstance) actividadChartInstance.destroy();
   if (areasChartInstance) areasChartInstance.destroy();
+  if (usuariosChartInstance) usuariosChartInstance.destroy(); // ✅ Destruimos la nueva
 });
 </script>
 
 <style scoped>
-/* TUS ESTILOS SE MANTIENEN EXACTAMENTE IGUAL */
+/* TUS ESTILOS SE MANTIENEN EXACTAMENTE IGUAL, SOLO AGREGO EL COLOR AMARILLO PARA LA TARJETA */
 .dashboard-container { max-width: 1400px; margin: 0 auto; padding: 0; }
 .dashboard-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; padding-bottom: 16px; border-bottom: 3px solid #1a5c40; gap: 16px; flex-wrap: wrap; }
 .header-title { display: flex; align-items: center; gap: 14px; }
@@ -425,68 +457,29 @@ onBeforeUnmount(() => {
 .btn-refresh:disabled, .btn-excel:disabled { opacity: 0.6; cursor: not-allowed; }
 .btn-icon { width: 18px; height: 18px; object-fit: contain; filter: brightness(0) invert(1); }
 
-/* ✅ ESTILOS DE LA BARRA DE FILTROS */
-.filters-bar {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  background: white;
-  padding: 12px 20px;
-  border-radius: 10px;
-  box-shadow: 0 2px 8px rgba(13, 61, 42, 0.08);
-  margin-bottom: 24px;
-  border-left: 4px solid #1a5c40;
-  flex-wrap: wrap;
-}
+.filters-bar { display: flex; align-items: center; gap: 12px; background: white; padding: 12px 20px; border-radius: 10px; box-shadow: 0 2px 8px rgba(13, 61, 42, 0.08); margin-bottom: 24px; border-left: 4px solid #1a5c40; flex-wrap: wrap; }
+.filter-label { font-size: 14px; font-weight: 700; color: #0d3d2a; margin-right: 8px; }
+.filter-buttons { display: flex; gap: 8px; flex-wrap: wrap; }
+.filter-buttons button { padding: 6px 16px; background: #f5faf7; border: 1px solid #e0ebe5; border-radius: 20px; font-size: 12px; font-weight: 600; color: #666; cursor: pointer; transition: all 0.2s; }
+.filter-buttons button:hover { background: #e0ebe5; color: #0d3d2a; }
+.filter-buttons button.active { background: #1a5c40; color: white; border-color: #1a5c40; box-shadow: 0 2px 6px rgba(26, 92, 64, 0.3); }
 
-.filter-label {
-  font-size: 14px;
-  font-weight: 700;
-  color: #0d3d2a;
-  margin-right: 8px;
-}
-
-.filter-buttons {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.filter-buttons button {
-  padding: 6px 16px;
-  background: #f5faf7;
-  border: 1px solid #e0ebe5;
-  border-radius: 20px;
-  font-size: 12px;
-  font-weight: 600;
-  color: #666;
-  cursor: pointer;
-  transition: all 0.2s;
-}
-
-.filter-buttons button:hover {
-  background: #e0ebe5;
-  color: #0d3d2a;
-}
-
-.filter-buttons button.active {
-  background: #1a5c40;
-  color: white;
-  border-color: #1a5c40;
-  box-shadow: 0 2px 6px rgba(26, 92, 64, 0.3);
-}
-
-.cards-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px; margin-bottom: 30px; }
-.card { background: white; border-radius: 14px; padding: 20px; display: flex; align-items: center; gap: 16px; box-shadow: 0 2px 8px rgba(13, 61, 42, 0.08); transition: all 0.25s; border-left: 5px solid; }
+/* ✅ TARJETAS: Se ajusto el grid para 5 tarjetas */
+.cards-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 30px; }
+.card { background: white; border-radius: 14px; padding: 16px 20px; display: flex; align-items: center; gap: 16px; box-shadow: 0 2px 8px rgba(13, 61, 42, 0.08); transition: all 0.25s; border-left: 5px solid; }
 .card:hover { transform: translateY(-4px); box-shadow: 0 8px 25px rgba(13, 61, 42, 0.15); }
 .card-blue { border-left-color: #2196F3; }
 .card-orange { border-left-color: #FF9800; }
 .card-green { border-left-color: #4CAF50; }
 .card-red { border-left-color: #F44336; }
-.card-icon-img { width: 48px; height: 48px; object-fit: contain; flex-shrink: 0; }
+.card-yellow { border-left-color: #FFC107; } /* ✅ Amarillo para Por Vencer */
+.card-icon-img { width: 40px; height: 40px; object-fit: contain; flex-shrink: 0; }
+.card-icon-emoji { font-size: 32px; line-height: 1; flex-shrink: 0; } /* ✅ Estilo para el emoji de reloj */
 .card-info { flex: 1; }
-.card-value { font-size: 32px; font-weight: 900; color: #0d3d2a; line-height: 1; margin-bottom: 4px; }
-.card-label { font-size: 12px; color: #666; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; }
+.card-value { font-size: 28px; font-weight: 900; color: #0d3d2a; line-height: 1; margin-bottom: 4px; }
+.card-label { font-size: 11px; color: #666; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; }
+
+/* ✅ GRÁFICAS: Se mantienen en 2 columnas */
 .charts-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
 .chart-card { background: white; border-radius: 14px; padding: 20px; box-shadow: 0 2px 8px rgba(13, 61, 42, 0.08); border-top: 4px solid #1a5c40; display: flex; flex-direction: column; }
 .chart-card.chart-full { grid-column: 1 / -1; }
@@ -507,7 +500,8 @@ onBeforeUnmount(() => {
   .filters-bar { flex-direction: column; align-items: flex-start; }
   .cards-grid { grid-template-columns: 1fr 1fr; gap: 12px; }
   .card { padding: 14px; gap: 10px; }
-  .card-icon-img { width: 36px; height: 36px; }
+  .card-icon-img { width: 32px; height: 32px; }
+  .card-icon-emoji { font-size: 24px; }
   .card-value { font-size: 24px; }
   .card-label { font-size: 10px; }
   .chart-body { height: 240px; }

@@ -2,36 +2,25 @@
 const { Tarea, TareaArea, Usuario, Area } = require('../models');
 const { Op, Sequelize } = require('sequelize');
 
-// =============================================
-// OBTENER ESTADÍSTICAS DEL DASHBOARD (CON FILTROS)
-// =============================================
 exports.obtenerEstadisticas = async (req, res) => {
     try {
         const usuario = req.usuario;
-        const { rango } = req.query; // '7d', '30d', '1y', o indefinido (todo)
+        const { rango } = req.query;
 
-        // Solo superadmin
         if (usuario.rol !== 'superadmin') {
-            return res.status(403).json({
-                success: false,
-                message: 'No tienes permiso para ver las estadísticas'
-            });
+            return res.status(403).json({ success: false, message: 'No tienes permiso para ver las estadísticas' });
         }
 
         // ✅ LÓGICA DE FECHAS PARA EL FILTRO
         let filtroFecha = {};
-        let hace7Dias = new Date();
-        hace7Dias.setDate(hace7Dias.getDate() - 7);
-        
         if (rango === '7d') {
+            let hace7Dias = new Date(); hace7Dias.setDate(hace7Dias.getDate() - 7);
             filtroFecha = { creada_en: { [Op.gte]: hace7Dias } };
         } else if (rango === '30d') {
-            let hace30Dias = new Date();
-            hace30Dias.setDate(hace30Dias.getDate() - 30);
+            let hace30Dias = new Date(); hace30Dias.setDate(hace30Dias.getDate() - 30);
             filtroFecha = { creada_en: { [Op.gte]: hace30Dias } };
         } else if (rango === '1y') {
-            let hace1Anio = new Date();
-            hace1Anio.setFullYear(hace1Anio.getFullYear() - 1);
+            let hace1Anio = new Date(); hace1Anio.setFullYear(hace1Anio.getFullYear() - 1);
             filtroFecha = { creada_en: { [Op.gte]: hace1Anio } };
         }
 
@@ -42,20 +31,14 @@ exports.obtenerEstadisticas = async (req, res) => {
 
         const tareasPorEstado = await Tarea.findAll({
             where: filtroFecha,
-            attributes: [
-                'estado',
-                [Sequelize.fn('COUNT', Sequelize.col('id')), 'count']
-            ],
+            attributes: ['estado', [Sequelize.fn('COUNT', Sequelize.col('id')), 'count']],
             group: ['estado'],
             raw: true
         });
 
         const tareasPorPrioridad = await Tarea.findAll({
             where: filtroFecha,
-            attributes: [
-                'prioridad',
-                [Sequelize.fn('COUNT', Sequelize.col('id')), 'count']
-            ],
+            attributes: ['prioridad', [Sequelize.fn('COUNT', Sequelize.col('id')), 'count']],
             group: ['prioridad'],
             raw: true
         });
@@ -76,17 +59,8 @@ exports.obtenerEstadisticas = async (req, res) => {
         // ============================================
         const tareasPorArea = await Tarea.findAll({
             where: filtroFecha,
-            attributes: [
-                'area_destino_id',
-                [Sequelize.fn('COUNT', Sequelize.col('Tarea.id')), 'count']
-            ],
-            include: [
-                { 
-                    model: Area, 
-                    as: 'area_destino', 
-                    attributes: ['nombre'] 
-                }
-            ],
+            attributes: ['area_destino_id', [Sequelize.fn('COUNT', Sequelize.col('Tarea.id')), 'count']],
+            include: [{ model: Area, as: 'area_destino', attributes: ['nombre'] }],
             group: ['area_destino_id', 'area_destino.id', 'area_destino.nombre'],
             order: [[Sequelize.literal('count'), 'DESC']],
             limit: 10,
@@ -95,9 +69,8 @@ exports.obtenerEstadisticas = async (req, res) => {
         });
 
         // ============================================
-        // 4. ACTIVIDAD RECIENTE (7 días por defecto, pero ajustable al filtro)
+        // 4. ACTIVIDAD RECIENTE
         // ============================================
-        // Si el rango es '7d', mostramos exactamente esos 7 días. Si no, mostramos los últimos 7 por defecto.
         let diasActividad = 7;
         if (rango === '30d') diasActividad = 30;
         if (rango === '1y') diasActividad = 365;
@@ -106,13 +79,8 @@ exports.obtenerEstadisticas = async (req, res) => {
         fechaInicioActividad.setDate(fechaInicioActividad.getDate() - diasActividad);
 
         const tareasRecientes = await Tarea.findAll({
-            attributes: [
-                [Sequelize.fn('DATE', Sequelize.col('creada_en')), 'fecha'],
-                [Sequelize.fn('COUNT', Sequelize.col('id')), 'count']
-            ],
-            where: {
-                creada_en: { [Op.gte]: fechaInicioActividad }
-            },
+            attributes: [[Sequelize.fn('DATE', Sequelize.col('creada_en')), 'fecha'], [Sequelize.fn('COUNT', Sequelize.col('id')), 'count']],
+            where: { creada_en: { [Op.gte]: fechaInicioActividad } },
             group: [Sequelize.fn('DATE', Sequelize.col('creada_en'))],
             order: [[Sequelize.fn('DATE', Sequelize.col('creada_en')), 'ASC']],
             raw: true
@@ -122,33 +90,18 @@ exports.obtenerEstadisticas = async (req, res) => {
         // 5. PROGRESO DE ÁREAS
         // ============================================
         const progresoAreas = await TareaArea.findAll({
-            attributes: [
-                'estado',
-                [Sequelize.fn('COUNT', Sequelize.col('id')), 'count']
-            ],
+            attributes: ['estado', [Sequelize.fn('COUNT', Sequelize.col('id')), 'count']],
             group: ['estado'],
             raw: true
         });
 
         // ============================================
-        // 6. USUARIOS MÁS ACTIVOS
+        // 6. USUARIOS MÁS ACTIVOS (Top 5)
         // ============================================
         const usuariosMasActivos = await Tarea.findAll({
-            where: { 
-                ...filtroFecha,
-                asignada_a: { [Op.not]: null }
-            },
-            attributes: [
-                'asignada_a',
-                [Sequelize.fn('COUNT', Sequelize.col('Tarea.id')), 'count']
-            ],
-            include: [
-                { 
-                    model: Usuario, 
-                    as: 'asignado', 
-                    attributes: ['nombre', 'apellidos'] 
-                }
-            ],
+            where: { ...filtroFecha, asignada_a: { [Op.not]: null } },
+            attributes: ['asignada_a', [Sequelize.fn('COUNT', Sequelize.col('Tarea.id')), 'count']],
+            include: [{ model: Usuario, as: 'asignado', attributes: ['nombre', 'apellidos'] }],
             group: ['asignada_a', 'asignado.id', 'asignado.nombre', 'asignado.apellidos'],
             order: [[Sequelize.literal('count'), 'DESC']],
             limit: 5,
@@ -156,16 +109,26 @@ exports.obtenerEstadisticas = async (req, res) => {
             nest: true
         });
 
-        // ============================================
-        // RESPUESTA
-        // ============================================
+        // ✅ NUEVA CONSULTA: 7. TAREAS POR VENCER (Próximos 7 días)
+        const hoy = new Date();
+        const en7Dias = new Date();
+        en7Dias.setDate(hoy.getDate() + 7);
+
+        const tareasPorVencer = await Tarea.count({
+            where: {
+                ...filtroFecha,
+                estado: { [Op.notIn]: ['completada', 'rechazada'] },
+                fecha_limite: { 
+                    [Op.gte]: hoy,      // Mayor o igual a hoy
+                    [Op.lte]: en7Dias   // Menor o igual a en 7 días
+                }
+            }
+        });
+
         res.json({
             success: true,
             data: {
-                totales: {
-                    total_tareas: totalTareas,
-                    tareas_vencidas: tareasVencidas
-                },
+                totales: { total_tareas: totalTareas, tareas_vencidas: tareasVencidas, tareas_por_vencer: tareasPorVencer },
                 por_estado: tareasPorEstado,
                 por_prioridad: tareasPorPrioridad,
                 por_area: tareasPorArea,
@@ -177,10 +140,6 @@ exports.obtenerEstadisticas = async (req, res) => {
 
     } catch (error) {
         console.error('Error al obtener estadísticas:', error);
-        res.status(500).json({
-            success: false,
-            message: 'Error al obtener las estadísticas',
-            error: error.message
-        });
+        res.status(500).json({ success: false, message: 'Error al obtener las estadísticas', error: error.message });
     }
 };
