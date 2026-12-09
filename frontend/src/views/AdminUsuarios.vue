@@ -77,14 +77,39 @@
             </select>
           </div>
 
+          <!-- ✅ SELECTOR DE ÁREA CON BOTÓN PARA AGREGAR -->
           <div class="field">
             <label>Área</label>
-            <select v-model="formulario.area_id" :disabled="formulario.rol === 'superadmin'">
-              <option :value="null">Ninguna (Global)</option>
-              <option v-for="area in areas" :key="area.id" :value="area.id">
-                {{ area.nombre }}
-              </option>
-            </select>
+            <div class="area-input-group">
+              <select v-model="formulario.area_id" :disabled="formulario.rol === 'superadmin'">
+                <option :value="null">Ninguna (Global)</option>
+                <option v-for="area in areas" :key="area.id" :value="area.id">
+                  {{ area.nombre }}
+                </option>
+              </select>
+              <button 
+                v-if="formulario.rol !== 'superadmin'" 
+                type="button" 
+                class="btn-add-area" 
+                @click="mostrarNuevaArea = !mostrarNuevaArea"
+                title="Agregar nueva área"
+              >
+                +
+              </button>
+            </div>
+            
+            <!-- ✅ CAMPO RÁPIDO PARA NUEVA ÁREA -->
+            <div v-if="mostrarNuevaArea" class="nueva-area-panel">
+              <input 
+                v-model="nuevaAreaNombre" 
+                type="text" 
+                placeholder="Nombre de la nueva área..." 
+                @keyup.enter="crearAreaRapida"
+              />
+              <button type="button" @click="crearAreaRapida" class="btn-save-mini" :disabled="creandoArea">
+                {{ creandoArea ? '...' : 'Guardar' }}
+              </button>
+            </div>
           </div>
 
           <div class="field full-width">
@@ -115,6 +140,11 @@ const modoEdicion = ref(false);
 const guardando = ref(false);
 const usuarioEditandoId = ref(null);
 
+// ✅ Variables para la nueva área rápida
+const mostrarNuevaArea = ref(false);
+const nuevaAreaNombre = ref('');
+const creandoArea = ref(false);
+
 const formulario = ref({
   nombre: '',
   apellidos: '',
@@ -142,6 +172,8 @@ const abrirModalCrear = () => {
   formulario.value = { nombre: '', apellidos: '', email: '', password: '', rol: 'gestor', area_id: null };
   modoEdicion.value = false;
   usuarioEditandoId.value = null;
+  mostrarNuevaArea.value = false; // Ocultar panel de nueva área
+  nuevaAreaNombre.value = '';
   mostrarModal.value = true;
 };
 
@@ -150,17 +182,50 @@ const abrirModalEditar = (user) => {
     nombre: user.nombre,
     apellidos: user.apellidos,
     email: user.email,
-    password: '', // Vacío por defecto
+    password: '', 
     rol: user.rol,
     area_id: user.area_id
   };
   modoEdicion.value = true;
   usuarioEditandoId.value = user.id;
+  mostrarNuevaArea.value = false;
+  nuevaAreaNombre.value = '';
   mostrarModal.value = true;
 };
 
 const cerrarModal = () => {
   mostrarModal.value = false;
+};
+
+// ✅ FUNCIÓN PARA CREAR UN ÁREA RÁPIDA
+const crearAreaRapida = async () => {
+  if (!nuevaAreaNombre.value.trim()) return;
+
+  creandoArea.value = true;
+  try {
+    // Asumimos que tienes un endpoint POST /areas
+    const res = await api.post('/areas', { 
+      nombre: nuevaAreaNombre.value.trim().toUpperCase(),
+      categoria: 'NUEVA CATEGORÍA' // O puedes añadir un campo para la categoría
+    });
+    
+    // Recargamos las áreas
+    const resAreas = await api.get('/areas');
+    areas.value = resAreas.data.data;
+    
+    // Seleccionamos automáticamente la nueva área
+    formulario.value.area_id = res.data.data.id;
+    
+    // Limpiamos y ocultamos el panel
+    nuevaAreaNombre.value = '';
+    mostrarNuevaArea.value = false;
+    
+  } catch (error) {
+    console.error('Error al crear área:', error);
+    alert('Error al crear la nueva área');
+  } finally {
+    creandoArea.value = false;
+  }
 };
 
 const guardarUsuario = async () => {
@@ -240,6 +305,70 @@ h1 { color: #0d3d2a; font-size: 28px; font-weight: 800; margin: 0; }
 .field input, .field select { width: 100%; padding: 10px 14px; border: 2px solid #e0ebe5; border-radius: 6px; font-family: inherit; font-size: 14px; background: #f5faf7; }
 .field input:focus, .field select:focus { outline: none; border-color: #1a5c40; background: white; }
 .field input:disabled { background: #eee; color: #888; cursor: not-allowed; }
+
+/* ✅ ESTILOS DEL INPUT GROUP PARA EL ÁREA */
+.area-input-group {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.area-input-group select {
+  flex: 1;
+}
+
+.btn-add-area {
+  background: #e0ebe5;
+  color: #0d3d2a;
+  border: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 6px;
+  font-size: 20px;
+  font-weight: bold;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.2s;
+}
+
+.btn-add-area:hover {
+  background: #c5e0d3;
+}
+
+/* ✅ ESTILOS DEL PANEL DE NUEVA ÁREA */
+.nueva-area-panel {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 12px;
+  background: #f5faf7;
+  border: 1px dashed #1a5c40;
+  border-radius: 6px;
+}
+
+.nueva-area-panel input {
+  flex: 1;
+  padding: 8px 12px;
+  font-size: 13px;
+}
+
+.btn-save-mini {
+  background: #1a5c40;
+  color: white;
+  border: none;
+  padding: 0 16px;
+  border-radius: 6px;
+  font-weight: 700;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.btn-save-mini:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
 
 .modal-actions { display: flex; justify-content: flex-end; gap: 12px; }
 .btn-cancel { padding: 10px 20px; background: #f0f0f0; border: none; border-radius: 6px; font-weight: 600; cursor: pointer; }
