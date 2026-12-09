@@ -95,29 +95,45 @@ exports.obtenerEstadisticas = async (req, res) => {
             raw: true
         });
 
-       // ============================================
+        // ============================================
         // 6. USUARIOS MÁS ACTIVOS (Top 5)
         // ============================================
-        const usuariosMasActivos = await Tarea.findAll({
-            where: { ...filtroFecha, asignada_a: { [Op.not]: null } },
+        // Paso 1: Obtener los IDs y conteos (consulta simple y directa)
+        const topUsuarios = await Tarea.findAll({
+            where: { 
+                ...filtroFecha, 
+                asignada_a: { [Op.not]: null } 
+            },
             attributes: [
                 'asignada_a',
-                [Sequelize.fn('COUNT', Sequelize.col('Tarea.id')), 'count']
+                [Sequelize.fn('COUNT', Sequelize.col('id')), 'count']
             ],
-            include: [
-                { 
-                    model: Usuario, 
-                    as: 'asignado', 
-                    attributes: ['id', 'nombre', 'apellidos'] 
-                }
-            ],
-            // ✅ Forzamos a agrupar por el ID de la tarea y del usuario
-            group: ['Tarea.asignada_a', 'asignado.id', 'asignado.nombre', 'asignado.apellidos'],
+            group: ['asignada_a'],
             order: [[Sequelize.literal('count'), 'DESC']],
             limit: 5,
-            raw: true,
-            nest: true
+            raw: true
         });
+
+        // Paso 2: Obtener la información de esos usuarios para armar el JSON
+        let usuariosMasActivos = [];
+        if (topUsuarios.length > 0) {
+            const ids = topUsuarios.map(u => u.asignada_a);
+            
+            const usuariosInfo = await Usuario.findAll({
+                where: { id: { [Op.in]: ids } },
+                attributes: ['id', 'nombre', 'apellidos'],
+                raw: true
+            });
+
+            // Combinamos los datos
+            usuariosMasActivos = topUsuarios.map(tu => {
+                const info = usuariosInfo.find(u => u.id === tu.asignada_a);
+                return {
+                    count: tu.count,
+                    asignado: info ? { nombre: info.nombre, apellidos: info.apellidos } : { nombre: 'Usuario', apellidos: '' }
+                };
+            });
+        }
 
         // ✅ NUEVA CONSULTA: 7. TAREAS POR VENCER (Próximos 7 días)
         const hoy = new Date();

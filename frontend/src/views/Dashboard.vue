@@ -334,7 +334,7 @@ const renderizarPrioridadChart = () => {
   });
 };
 
-// ✅ GRÁFICA: USUARIOS (Ajustada para evitar vacíos)
+// ✅ GRÁFICA: USUARIOS (Ajustada para asegurar que se dibuje)
 const renderizarUsuariosChart = () => {
   if (usuariosChartInstance) usuariosChartInstance.destroy();
   if (!usuariosChart.value) return;
@@ -359,14 +359,15 @@ const renderizarUsuariosChart = () => {
       scales: { 
         y: { 
           beginAtZero: true, 
-          ticks: { stepSize: 1 } // Forzamos a que los ticks sean enteros (1, 2, 3)
+          ticks: { stepSize: 1 },
+          suggestedMax: 1 // ✅ Forza a que si está vacío, muestre al menos 0-1
         } 
       } 
     }
   });
 };
 
-// ✅ GRÁFICA DE ACTIVIDAD (Más limpia y recta)
+// ✅ GRÁFICA DE ACTIVIDAD (Sin curvas exageradas)
 const renderizarActividadChart = () => {
   if (actividadChartInstance) actividadChartInstance.destroy();
   if (!actividadChart.value) return;
@@ -406,7 +407,7 @@ const renderizarActividadChart = () => {
         borderColor: '#1a5c40', 
         backgroundColor: 'rgba(26, 92, 64, 0.1)', 
         borderWidth: 3, 
-        tension: 0.1, // ✅ Reducimos la tensión para que no se vea tan "gorda" la curva
+        tension: 0, // ✅ LO PONEMOS EN 0 PARA QUE LAS LÍNEAS SEAN TOTALMENTE RECTAS
         fill: true, 
         pointRadius: 6 
       }]
@@ -416,10 +417,7 @@ const renderizarActividadChart = () => {
       maintainAspectRatio: false, 
       plugins: { legend: { display: false } }, 
       scales: { 
-        y: { 
-          beginAtZero: true, 
-          ticks: { stepSize: 1 } 
-        } 
+        y: { beginAtZero: true, ticks: { stepSize: 1 } } 
       } 
     }
   });
