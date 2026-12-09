@@ -96,19 +96,20 @@ exports.obtenerEstadisticas = async (req, res) => {
         });
 
                 // ============================================
-        // 6. USUARIOS MÁS ACTIVOS (Top 5) - VERSIÓN DEBUG
+        // 6. USUARIOS MÁS ACTIVOS (Top 5) - BUSCANDO EN TABLA ÁREAS
         // ============================================
-        const conteoUsuarios = await Tarea.findAll({
-            where: { asignada_a: { [Op.not]: null } }, // Solo traemos los que tienen asignado_a
-            attributes: ['asignada_a', [Sequelize.fn('COUNT', Sequelize.col('id')), 'count']],
+        // Buscamos en TareaArea, que es donde realmente se guarda el usuario asignado al área
+        const conteoUsuarios = await TareaArea.findAll({
+            where: { asignada_a: { [Op.not]: null } },
+            attributes: [
+                'asignada_a',
+                [Sequelize.fn('COUNT', Sequelize.col('id')), 'count']
+            ],
             group: ['asignada_a'],
             order: [[Sequelize.literal('count'), 'DESC']],
             limit: 5,
             raw: true
         });
-
-        // 🔍 IMPRIMIMOS EN CONSOLA PARA VER QUÉ TRAE
-        console.log('🔍 1. Conteo crudo de tareas por usuario:', conteoUsuarios);
 
         let usuariosMasActivos = [];
         if (conteoUsuarios.length > 0) {
@@ -119,9 +120,6 @@ exports.obtenerEstadisticas = async (req, res) => {
                 raw: true
             });
 
-            // 🔍 IMPRIMIMOS LOS NOMBRES
-            console.log('🔍 2. Nombres de esos usuarios:', infoUsuarios);
-
             usuariosMasActivos = conteoUsuarios.map(c => {
                 const u = infoUsuarios.find(user => user.id === c.asignada_a);
                 return {
@@ -131,8 +129,7 @@ exports.obtenerEstadisticas = async (req, res) => {
             });
         }
 
-        // 🔍 IMPRIMIMOS EL RESULTADO FINAL
-        console.log('🔍 3. JSON final de usuariosMasActivos:', usuariosMasActivos);
+        console.log('🔍 Usuarios Activos (desde TareaArea):', usuariosMasActivos);
 
               
         // ✅ NUEVA CONSULTA: 7. TAREAS POR VENCER (Próximos 7 días)
