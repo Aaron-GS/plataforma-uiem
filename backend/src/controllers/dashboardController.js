@@ -95,14 +95,24 @@ exports.obtenerEstadisticas = async (req, res) => {
             raw: true
         });
 
-        // ============================================
+       // ============================================
         // 6. USUARIOS MÁS ACTIVOS (Top 5)
         // ============================================
         const usuariosMasActivos = await Tarea.findAll({
             where: { ...filtroFecha, asignada_a: { [Op.not]: null } },
-            attributes: ['asignada_a', [Sequelize.fn('COUNT', Sequelize.col('Tarea.id')), 'count']],
-            include: [{ model: Usuario, as: 'asignado', attributes: ['nombre', 'apellidos'] }],
-            group: ['asignada_a', 'asignado.id', 'asignado.nombre', 'asignado.apellidos'],
+            attributes: [
+                'asignada_a',
+                [Sequelize.fn('COUNT', Sequelize.col('Tarea.id')), 'count']
+            ],
+            include: [
+                { 
+                    model: Usuario, 
+                    as: 'asignado', 
+                    attributes: ['id', 'nombre', 'apellidos'] 
+                }
+            ],
+            // ✅ Forzamos a agrupar por el ID de la tarea y del usuario
+            group: ['Tarea.asignada_a', 'asignado.id', 'asignado.nombre', 'asignado.apellidos'],
             order: [[Sequelize.literal('count'), 'DESC']],
             limit: 5,
             raw: true,

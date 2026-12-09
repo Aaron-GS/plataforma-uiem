@@ -334,7 +334,7 @@ const renderizarPrioridadChart = () => {
   });
 };
 
-// ✅ NUEVA GRÁFICA: USUARIOS
+// ✅ GRÁFICA: USUARIOS (Ajustada para evitar vacíos)
 const renderizarUsuariosChart = () => {
   if (usuariosChartInstance) usuariosChartInstance.destroy();
   if (!usuariosChart.value) return;
@@ -343,11 +343,11 @@ const renderizarUsuariosChart = () => {
   usuariosChartInstance = new Chart(usuariosChart.value, {
     type: 'bar',
     data: {
-      labels: usuarios.map(u => `${u.asignado?.nombre || 'N/A'} ${u.asignado?.apellidos?.charAt(0) || ''}.`),
+      labels: usuarios.map(u => `${u.asignado?.nombre || 'Usuario'} ${u.asignado?.apellidos?.charAt(0) || ''}.`),
       datasets: [{ 
         label: 'Tareas', 
         data: usuarios.map(u => parseInt(u.count)), 
-        backgroundColor: '#2196F3', // Azul para diferenciar de las áreas
+        backgroundColor: '#2196F3',
         borderRadius: 6, 
         barThickness: 30 
       }]
@@ -356,12 +356,17 @@ const renderizarUsuariosChart = () => {
       responsive: true, 
       maintainAspectRatio: false, 
       plugins: { legend: { display: false } }, 
-      scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } 
+      scales: { 
+        y: { 
+          beginAtZero: true, 
+          ticks: { stepSize: 1 } // Forzamos a que los ticks sean enteros (1, 2, 3)
+        } 
+      } 
     }
   });
 };
 
-// ✅ GRÁFICA DE ACTIVIDAD ADAPTADA AL FILTRO
+// ✅ GRÁFICA DE ACTIVIDAD (Más limpia y recta)
 const renderizarActividadChart = () => {
   if (actividadChartInstance) actividadChartInstance.destroy();
   if (!actividadChart.value) return;
@@ -395,9 +400,28 @@ const renderizarActividadChart = () => {
     type: 'line',
     data: {
       labels: labels,
-      datasets: [{ label: 'Tareas creadas', data: data, borderColor: '#1a5c40', backgroundColor: 'rgba(26, 92, 64, 0.1)', borderWidth: 3, tension: 0.4, fill: true, pointRadius: 6 }]
+      datasets: [{ 
+        label: 'Tareas creadas', 
+        data: data, 
+        borderColor: '#1a5c40', 
+        backgroundColor: 'rgba(26, 92, 64, 0.1)', 
+        borderWidth: 3, 
+        tension: 0.1, // ✅ Reducimos la tensión para que no se vea tan "gorda" la curva
+        fill: true, 
+        pointRadius: 6 
+      }]
     },
-    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } }
+    options: { 
+      responsive: true, 
+      maintainAspectRatio: false, 
+      plugins: { legend: { display: false } }, 
+      scales: { 
+        y: { 
+          beginAtZero: true, 
+          ticks: { stepSize: 1 } 
+        } 
+      } 
+    }
   });
 };
 
