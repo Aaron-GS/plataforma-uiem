@@ -10,6 +10,7 @@ import MisTareas from '../views/MisTareas.vue';
 import DetalleTarea from '../views/DetalleTarea.vue';
 import Calendario from '../views/Calendario.vue';
 import TareasCompletadas from '../views/TareasCompletadas.vue';
+import AdminUsuarios from '../views/AdminUsuarios.vue'; // ✅ NUEVO IMPORT
 
 const routes = [
   {
@@ -47,17 +48,24 @@ const routes = [
     meta: { requiresAuth: true }
   },
   {
-  path: '/calendario',
-  name: 'Calendario',
-  component: Calendario,
-  meta: { requiresAuth: true, requiresSuperAdmin: true }
-},
-{
-  path: '/completadas',
-  name: 'TareasCompletadas',
-  component: TareasCompletadas,
-  meta: { requiresAuth: true }
-}
+    path: '/calendario',
+    name: 'Calendario',
+    component: Calendario,
+    meta: { requiresAuth: true, requiresSuperAdmin: true }
+  },
+  {
+    path: '/completadas',
+    name: 'TareasCompletadas',
+    component: TareasCompletadas,
+    meta: { requiresAuth: true }
+  },
+  // ✅ NUEVA RUTA
+  {
+    path: '/admin/usuarios',
+    name: 'AdminUsuarios',
+    component: AdminUsuarios,
+    meta: { requiresAuth: true, requiresSuperAdmin: true }
+  }
 ];
 
 const router = createRouter({
@@ -79,6 +87,12 @@ router.beforeEach((to, from, next) => {
 
   if (!authStore.isAuthenticated) {
     next('/login');
+    return;
+  }
+
+  // ✅ Proteger ruta de superadmin
+  if (to.meta.requiresSuperAdmin && !authStore.isSuperAdmin) {
+    next('/mis-tareas');
     return;
   }
 

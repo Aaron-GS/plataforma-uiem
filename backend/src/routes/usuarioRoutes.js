@@ -6,7 +6,8 @@ const {
     obtenerUsuarioPorId,
     crearUsuario,
     actualizarUsuario,
-    eliminarUsuario
+    eliminarUsuario,
+    toggleActivoUsuario // ✅ Importamos la nueva función
 } = require('../controllers/usuarioController');
 const { verificarToken, verificarSuperAdmin } = require('../middleware/auth');
 
@@ -21,5 +22,8 @@ router.get('/:id', obtenerUsuarioPorId);
 router.post('/', verificarSuperAdmin, crearUsuario);
 router.put('/:id', verificarSuperAdmin, actualizarUsuario);
 router.delete('/:id', verificarSuperAdmin, eliminarUsuario);
+
+// ✅ NUEVA RUTA
+router.patch('/:id/toggle', verificarSuperAdmin, toggleActivoUsuario);
 
 module.exports = router;

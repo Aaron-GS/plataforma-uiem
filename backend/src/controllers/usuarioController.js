@@ -140,7 +140,7 @@ exports.crearUsuario = async (req, res) => {
 exports.actualizarUsuario = async (req, res) => {
     try {
         const { id } = req.params;
-        const { nombre, apellidos, email, area_id, rol, activo } = req.body;
+        const { nombre, apellidos, email, area_id, rol, activo, password } = req.body;
         const usuario = req.usuario;
 
         const usuarioExistente = await Usuario.findByPk(id);
@@ -167,14 +167,21 @@ exports.actualizarUsuario = async (req, res) => {
                 email: email || usuarioExistente.email
             });
         } else {
-            await usuarioExistente.update({
+            const updateData = {
                 nombre: nombre || usuarioExistente.nombre,
                 apellidos: apellidos || usuarioExistente.apellidos,
                 email: email || usuarioExistente.email,
-                area_id: area_id || usuarioExistente.area_id,
+                area_id: area_id !== undefined ? area_id : usuarioExistente.area_id,
                 rol: rol || usuarioExistente.rol,
                 activo: activo !== undefined ? activo : usuarioExistente.activo
-            });
+            };
+
+            // Si envían nueva contraseña, la actualizamos
+            if (password) {
+                updateData.password_hash = password; // El hook lo hashea
+            }
+
+            await usuarioExistente.update(updateData);
         }
 
         const usuarioData = usuarioExistente.toJSON();
@@ -240,5 +247,41 @@ exports.eliminarUsuario = async (req, res) => {
             message: 'Error al eliminar el usuario',
             error: error.message
         });
+    }
+};
+
+// =============================================
+// ✅ NUEVO: ACTIVAR / DESACTIVAR USUARIO
+// =============================================
+exports.toggleActivoUsuario = async (req, res) => {
+    try {
+        const { id } = req.params;
+        const usuario = req.usuario;
+
+        if (usuario.rol !== 'superadmin') {
+            return res.status(403).json({ success: false, message: 'No tienes permisos' });
+        }
+
+        const usuarioExistente = await Usuario.findByPk(id);
+        if (!usuarioExistente) {
+            return res.status(404).json({ success: false, message: 'Usuario no encontrado' });
+        }
+
+        if (usuario.id === parseInt(id)) {
+            return res.status(400).json({ success: false, message: 'No puedes desactivar tu propio usuario' });
+        }
+
+        usuarioExistente.activo = !usuarioExistente.activo;
+        await usuarioExistente.save();
+
+        res.json({
+            success: true,
+            message: `Usuario ${usuarioExistente.activo ? 'activado' : 'desactivado'} correctamente`,
+            activo: usuarioExistente.activo
+        });
+
+    } catch (error) {
+        console.error('Error al cambiar estado del usuario:', error);
+        res.status(500).json({ success: false, message: 'Error al cambiar el estado' });
     }
 };
