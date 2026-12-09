@@ -41,6 +41,10 @@
               <button @click="toggleEstado(user)" class="btn-icon" :title="user.activo ? 'Desactivar' : 'Activar'">
                 {{ user.activo ? '🚫' : '✅' }}
               </button>
+              <!-- ✅ NUEVO BOTÓN DE ELIMINAR -->
+              <button @click="eliminarUsuario(user)" class="btn-icon btn-delete" title="Eliminar permanentemente">
+                🗑️
+              </button>
             </td>
           </tr>
         </tbody>
@@ -77,7 +81,7 @@
             </select>
           </div>
 
-          <!-- ✅ SELECTOR DE ÁREA CON BOTÓN PARA AGREGAR -->
+          <!-- SELECTOR DE ÁREA CON BOTÓN PARA AGREGAR -->
           <div class="field">
             <label>Área</label>
             <div class="area-input-group">
@@ -98,7 +102,7 @@
               </button>
             </div>
             
-            <!-- ✅ CAMPO RÁPIDO PARA NUEVA ÁREA -->
+            <!-- CAMPO RÁPIDO PARA NUEVA ÁREA -->
             <div v-if="mostrarNuevaArea" class="nueva-area-panel">
               <input 
                 v-model="nuevaAreaNombre" 
@@ -140,7 +144,7 @@ const modoEdicion = ref(false);
 const guardando = ref(false);
 const usuarioEditandoId = ref(null);
 
-// ✅ Variables para la nueva área rápida
+// Variables para la nueva área rápida
 const mostrarNuevaArea = ref(false);
 const nuevaAreaNombre = ref('');
 const creandoArea = ref(false);
@@ -172,7 +176,7 @@ const abrirModalCrear = () => {
   formulario.value = { nombre: '', apellidos: '', email: '', password: '', rol: 'gestor', area_id: null };
   modoEdicion.value = false;
   usuarioEditandoId.value = null;
-  mostrarNuevaArea.value = false; // Ocultar panel de nueva área
+  mostrarNuevaArea.value = false;
   nuevaAreaNombre.value = '';
   mostrarModal.value = true;
 };
@@ -197,26 +201,21 @@ const cerrarModal = () => {
   mostrarModal.value = false;
 };
 
-// ✅ FUNCIÓN PARA CREAR UN ÁREA RÁPIDA
 const crearAreaRapida = async () => {
   if (!nuevaAreaNombre.value.trim()) return;
 
   creandoArea.value = true;
   try {
-    // Asumimos que tienes un endpoint POST /areas
     const res = await api.post('/areas', { 
       nombre: nuevaAreaNombre.value.trim().toUpperCase(),
-      categoria: 'NUEVA CATEGORÍA' // O puedes añadir un campo para la categoría
+      categoria: 'NUEVA CATEGORÍA'
     });
     
-    // Recargamos las áreas
     const resAreas = await api.get('/areas');
     areas.value = resAreas.data.data;
     
-    // Seleccionamos automáticamente la nueva área
     formulario.value.area_id = res.data.data.id;
     
-    // Limpiamos y ocultamos el panel
     nuevaAreaNombre.value = '';
     mostrarNuevaArea.value = false;
     
@@ -262,12 +261,27 @@ const toggleEstado = async (user) => {
   }
 };
 
+// ✅ NUEVA FUNCIÓN PARA ELIMINAR USUARIO
+const eliminarUsuario = async (user) => {
+  const confirmacion = confirm(`⚠️ ¿Estás seguro de ELIMINAR permanentemente a ${user.nombre} ${user.apellidos}?\n\nEsta acción no se puede deshacer y borrará todo su historial.`);
+  if (!confirmacion) return;
+
+  try {
+    await api.delete(`/usuarios/${user.id}`);
+    alert('🗑️ Usuario eliminado correctamente');
+    cargarDatos();
+  } catch (error) {
+    alert(error.response?.data?.message || 'Error al eliminar el usuario');
+  }
+};
+
 onMounted(() => {
   cargarDatos();
 });
 </script>
 
 <style scoped>
+/* TUS ESTILOS SE MANTIENEN EXACTAMENTE IGUAL, SOLO AGREGO EL ESTILO DEL BOTÓN ELIMINAR */
 .page-container { max-width: 1200px; margin: 0 auto; }
 .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; padding-bottom: 16px; border-bottom: 3px solid #1a5c40; }
 h1 { color: #0d3d2a; font-size: 28px; font-weight: 800; margin: 0; }
@@ -292,6 +306,10 @@ h1 { color: #0d3d2a; font-size: 28px; font-weight: 800; margin: 0; }
 
 .actions { display: flex; gap: 8px; }
 .btn-icon { background: none; border: 1px solid #e0ebe5; padding: 4px 8px; border-radius: 4px; cursor: pointer; font-size: 16px; transition: all 0.2s; }
+
+/* ✅ ESTILO PARA EL BOTÓN DE ELIMINAR */
+.btn-icon.btn-delete { color: #b71c1c; border-color: #ffcdd2; }
+.btn-icon.btn-delete:hover { background: #ffebee; }
 .btn-icon:hover { background: #f5faf7; }
 
 /* Estilos del Modal */
@@ -306,69 +324,17 @@ h1 { color: #0d3d2a; font-size: 28px; font-weight: 800; margin: 0; }
 .field input:focus, .field select:focus { outline: none; border-color: #1a5c40; background: white; }
 .field input:disabled { background: #eee; color: #888; cursor: not-allowed; }
 
-/* ✅ ESTILOS DEL INPUT GROUP PARA EL ÁREA */
-.area-input-group {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-}
+/* ESTILOS DEL INPUT GROUP PARA EL ÁREA */
+.area-input-group { display: flex; gap: 8px; align-items: center; }
+.area-input-group select { flex: 1; }
+.btn-add-area { background: #e0ebe5; color: #0d3d2a; border: none; width: 40px; height: 40px; border-radius: 6px; font-size: 20px; font-weight: bold; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: background 0.2s; }
+.btn-add-area:hover { background: #c5e0d3; }
 
-.area-input-group select {
-  flex: 1;
-}
-
-.btn-add-area {
-  background: #e0ebe5;
-  color: #0d3d2a;
-  border: none;
-  width: 40px;
-  height: 40px;
-  border-radius: 6px;
-  font-size: 20px;
-  font-weight: bold;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: background 0.2s;
-}
-
-.btn-add-area:hover {
-  background: #c5e0d3;
-}
-
-/* ✅ ESTILOS DEL PANEL DE NUEVA ÁREA */
-.nueva-area-panel {
-  display: flex;
-  gap: 8px;
-  margin-top: 8px;
-  padding: 12px;
-  background: #f5faf7;
-  border: 1px dashed #1a5c40;
-  border-radius: 6px;
-}
-
-.nueva-area-panel input {
-  flex: 1;
-  padding: 8px 12px;
-  font-size: 13px;
-}
-
-.btn-save-mini {
-  background: #1a5c40;
-  color: white;
-  border: none;
-  padding: 0 16px;
-  border-radius: 6px;
-  font-weight: 700;
-  font-size: 12px;
-  cursor: pointer;
-}
-
-.btn-save-mini:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
+/* ESTILOS DEL PANEL DE NUEVA ÁREA */
+.nueva-area-panel { display: flex; gap: 8px; margin-top: 8px; padding: 12px; background: #f5faf7; border: 1px dashed #1a5c40; border-radius: 6px; }
+.nueva-area-panel input { flex: 1; padding: 8px 12px; font-size: 13px; }
+.btn-save-mini { background: #1a5c40; color: white; border: none; padding: 0 16px; border-radius: 6px; font-weight: 700; font-size: 12px; cursor: pointer; }
+.btn-save-mini:disabled { opacity: 0.5; cursor: not-allowed; }
 
 .modal-actions { display: flex; justify-content: flex-end; gap: 12px; }
 .btn-cancel { padding: 10px 20px; background: #f0f0f0; border: none; border-radius: 6px; font-weight: 600; cursor: pointer; }
