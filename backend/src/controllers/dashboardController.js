@@ -96,25 +96,20 @@ exports.obtenerEstadisticas = async (req, res) => {
         });
 
                 // ============================================
-        // 6. USUARIOS MÁS ACTIVOS (Top 5) - VERSIÓN SEGURA
+        // 6. USUARIOS MÁS ACTIVOS (Top 5) - VERSIÓN DEBUG
         // ============================================
-        // 1. Contamos cuántas tareas tiene cada ID
         const conteoUsuarios = await Tarea.findAll({
-            where: { 
-                ...filtroFecha,
-                asignada_a: { [Op.not]: null } 
-            },
-            attributes: [
-                'asignada_a',
-                [Sequelize.fn('COUNT', Sequelize.col('id')), 'count']
-            ],
+            where: { asignada_a: { [Op.not]: null } }, // Solo traemos los que tienen asignado_a
+            attributes: ['asignada_a', [Sequelize.fn('COUNT', Sequelize.col('id')), 'count']],
             group: ['asignada_a'],
             order: [[Sequelize.literal('count'), 'DESC']],
             limit: 5,
             raw: true
         });
 
-        // 2. Buscamos los nombres de esos IDs
+        // 🔍 IMPRIMIMOS EN CONSOLA PARA VER QUÉ TRAE
+        console.log('🔍 1. Conteo crudo de tareas por usuario:', conteoUsuarios);
+
         let usuariosMasActivos = [];
         if (conteoUsuarios.length > 0) {
             const ids = conteoUsuarios.map(u => u.asignada_a);
@@ -124,19 +119,22 @@ exports.obtenerEstadisticas = async (req, res) => {
                 raw: true
             });
 
-            // 3. Armamos el JSON final
+            // 🔍 IMPRIMIMOS LOS NOMBRES
+            console.log('🔍 2. Nombres de esos usuarios:', infoUsuarios);
+
             usuariosMasActivos = conteoUsuarios.map(c => {
                 const u = infoUsuarios.find(user => user.id === c.asignada_a);
                 return {
                     count: c.count,
-                    asignado: u ? { nombre: u.nombre, apellidos: u.apellidos } : { nombre: 'Desconocido', apellidos: '' }
+                    asignado: u ? { nombre: u.nombre, apellidos: u.apellidos } : { nombre: 'Usuario Desconocido', apellidos: '' }
                 };
             });
         }
 
-        // Imprimir en consola para verificar
-        console.log('👤 Usuarios Activos:', usuariosMasActivos);
-        
+        // 🔍 IMPRIMIMOS EL RESULTADO FINAL
+        console.log('🔍 3. JSON final de usuariosMasActivos:', usuariosMasActivos);
+
+              
         // ✅ NUEVA CONSULTA: 7. TAREAS POR VENCER (Próximos 7 días)
         const hoy = new Date();
         const en7Dias = new Date();
