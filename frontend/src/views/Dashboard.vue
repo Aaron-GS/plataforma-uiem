@@ -338,15 +338,25 @@ const renderizarPrioridadChart = () => {
 const renderizarUsuariosChart = () => {
   if (usuariosChartInstance) usuariosChartInstance.destroy();
   if (!usuariosChart.value) return;
+  
   const usuarios = stats.value.usuarios_activos || [];
   
+  // Datos para la gráfica
+  const labels = usuarios.length > 0 
+    ? usuarios.map(u => `${u.asignado?.nombre || 'Usuario'} ${u.asignado?.apellidos?.charAt(0) || ''}.`)
+    : ['Sin datos'];
+    
+  const data = usuarios.length > 0 
+    ? usuarios.map(u => parseInt(u.count)) 
+    : [0];
+
   usuariosChartInstance = new Chart(usuariosChart.value, {
     type: 'bar',
     data: {
-      labels: usuarios.map(u => `${u.asignado?.nombre || 'Usuario'} ${u.asignado?.apellidos?.charAt(0) || ''}.`),
+      labels: labels,
       datasets: [{ 
         label: 'Tareas', 
-        data: usuarios.map(u => parseInt(u.count)), 
+        data: data, 
         backgroundColor: '#2196F3',
         borderRadius: 6, 
         barThickness: 30 
@@ -355,12 +365,20 @@ const renderizarUsuariosChart = () => {
     options: { 
       responsive: true, 
       maintainAspectRatio: false, 
-      plugins: { legend: { display: false } }, 
+      plugins: { 
+        legend: { display: false },
+        // ✅ Tooltip para ver si hay datos
+        tooltip: {
+          callbacks: {
+            label: (context) => ` ${context.parsed.y} tareas asignadas`
+          }
+        }
+      }, 
       scales: { 
         y: { 
           beginAtZero: true, 
           ticks: { stepSize: 1 },
-          suggestedMax: 1 // ✅ Forza a que si está vacío, muestre al menos 0-1
+          suggestedMax: 5 
         } 
       } 
     }
