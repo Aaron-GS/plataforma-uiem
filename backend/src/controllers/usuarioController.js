@@ -1,5 +1,6 @@
 // backend/src/controllers/usuarioController.js
-const { Usuario, Area } = require('../models');
+const { Usuario, Area, Tarea, TareaArea } = require('../models'); // ✅ Agregamos Tarea y TareaArea
+
 
 // =============================================
 // OBTENER TODOS LOS USUARIOS (con filtro por área)
@@ -225,7 +226,6 @@ exports.eliminarUsuario = async (req, res) => {
             });
         }
 
-        // No permitir eliminar a sí mismo
         if (usuario.id === parseInt(id)) {
             return res.status(400).json({
                 success: false,
@@ -233,7 +233,29 @@ exports.eliminarUsuario = async (req, res) => {
             });
         }
 
+        // ✅ GUARDAMOS EL ID DEL ÁREA ANTES DE ELIMINAR AL USUARIO
+        const areaId = usuarioExistente.area_id;
+
+        // Eliminamos al usuario
         await usuarioExistente.destroy();
+
+        // ✅ SI EL USUARIO TENÍA UN ÁREA, VERIFICAMOS SI PODEMOS BORRARLA
+        if (areaId) {
+            // 1. ¿Quedan otros usuarios en esa área?
+            const otrosUsuarios = await Usuario.count({ where: { area_id: areaId } });
+            
+            // 2. ¿Hay tareas asignadas a esa área?
+            const tareasAsignadas = await TareaArea.count({ where: { area_id: areaId } });
+
+            // Si ya no hay usuarios NI tareas en esa área, la eliminamos
+            if (otrosUsuarios === 0 && tareasAsignadas === 0) {
+                const areaExistente = await Area.findByPk(areaId);
+                if (areaExistente) {
+                    await areaExistente.destroy();
+                    console.log(`🗑️ Área ${areaId} eliminada automáticamente porque quedó vacía.`);
+                }
+            }
+        }
 
         res.json({
             success: true,
