@@ -38,7 +38,7 @@
             <span>Dashboard</span>
           </router-link>
 
-          <!-- ✅ MENÚ DESPLEGABLE DE ADMINISTRACIÓN -->
+          <!-- ✅ MENÚ DESPLEGABLE DE ADMINISTRACIÓN (AHORA ANTES DEL CALENDARIO) -->
           <div v-if="authStore.isSuperAdmin" class="dropdown-container">
             <button class="nav-link dropdown-toggle" @click.stop="adminMenuAbierto = !adminMenuAbierto" :class="{ 'router-link-active': esRutaAdmin }">
               <span class="nav-icon" style="display:flex; align-items:center; justify-content:center; font-size: 16px;">🛠️</span>
@@ -62,6 +62,7 @@
             </div>
           </div>
           
+          <!-- ✅ CALENDARIO AHORA AL FINAL -->
           <router-link 
             v-if="authStore.isSuperAdmin && authStore.usuario?.email === 'antolin.celote@uiem.edu.mx'" 
             to="/calendario" class="nav-link" @click="menuAbierto = false"
@@ -118,9 +119,8 @@ const router = useRouter();
 const route = useRoute();
 
 const menuAbierto = ref(false);
-const adminMenuAbierto = ref(false); // ✅ Estado para el menú de admin
+const adminMenuAbierto = ref(false);
 
-// ✅ Saber si estamos en una ruta de admin para pintar el botón
 const esRutaAdmin = computed(() => route.path.startsWith('/admin'));
 
 const getIniciales = () => {
@@ -142,7 +142,6 @@ const cerrarAdminMenu = () => {
   menuAbierto.value = false;
 };
 
-// Cerrar el menú desplegable si se hace clic fuera
 const handleClickOutside = (event) => {
   if (!event.target.closest('.dropdown-container')) {
     adminMenuAbierto.value = false;
@@ -151,7 +150,7 @@ const handleClickOutside = (event) => {
 
 watch(() => route.path, () => {
   menuAbierto.value = false;
-  adminMenuAbierto.value = false; // Cerrar al cambiar de ruta
+  adminMenuAbierto.value = false;
 });
 
 onMounted(() => {
@@ -165,7 +164,7 @@ onMounted(() => {
 </script>
 
 <style>
-/* ... TUS ESTILOS SE MANTIENEN EXACTAMENTE IGUAL ... */
+/* TUS ESTILOS SE MANTIENEN EXACTAMENTE IGUAL, SOLO AGREGO LOS DEL DROPDOWN */
 * { margin: 0; padding: 0; box-sizing: border-box; }
 body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f5f7f6; color: #333; overflow-x: hidden; }
 html, body, #app { min-height: 100vh; }
@@ -250,7 +249,7 @@ html, body, #app { min-height: 100vh; }
 @media (max-width: 1200px) { 
   .brand-title { font-size: 9px; } .brand-subtitle { font-size: 8px; } 
   .nav-link { padding: 6px 8px; font-size: 12px; } 
-  .nav-link span:not(.arrow) { display: none; } /* Ocultamos textos en tablets */
+  .nav-link span:not(.arrow) { display: none; }
   .nav-icon { margin: 0; } 
 }
 @media (max-width: 1024px) { .user-info { display: none; } .user-menu { padding: 4px; max-width: none; } }
@@ -273,7 +272,6 @@ html, body, #app { min-height: 100vh; }
   .btn-logout::after { content: 'Cerrar Sesión'; font-size: 14px; font-weight: 700; }
   .main-content { padding: 16px; }
 
-  /* Menú desplegable en móvil se expande hacia abajo */
   .dropdown-container { width: 100%; }
   .dropdown-toggle { width: 100%; justify-content: space-between; padding: 14px 16px; font-size: 15px; }
   .dropdown-menu { position: static; box-shadow: none; background: rgba(0,0,0,0.1); margin-top: 4px; border: none; border-radius: 8px; }
