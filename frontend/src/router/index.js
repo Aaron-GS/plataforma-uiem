@@ -12,6 +12,7 @@ import Calendario from '../views/Calendario.vue';
 import TareasCompletadas from '../views/TareasCompletadas.vue';
 import AdminUsuarios from '../views/AdminUsuarios.vue';
 import AdminAreas from '../views/AdminAreas.vue'; // ✅ NUEVO IMPORT
+import AdminConfiguracion from '../views/AdminConfiguracion.vue';
 
 const routes = [
   {
@@ -72,7 +73,13 @@ const routes = [
     name: 'AdminAreas',
     component: AdminAreas,
     meta: { requiresAuth: true, requiresSuperAdmin: true }
-  }
+  },
+  {
+  path: '/admin/configuracion',
+  name: 'AdminConfiguracion',
+  component: AdminConfiguracion,
+  meta: { requiresAuth: true, requiresSuperAdmin: true }
+}
 ];
 
 const router = createRouter({

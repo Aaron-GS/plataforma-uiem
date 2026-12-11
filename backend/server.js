@@ -11,17 +11,15 @@ const server = http.createServer(app);
 // =============================================
 // CONFIGURACIÓN DE MIDDLEWARES
 // =============================================
-// ✅ Permitir conexiones desde local y desde la IP del servidor
 const corsOptions = {
     origin: [
-        'http://localhost:5173',       // Para pruebas locales
-        'http://172.16.100.30:8080'    // Para producción en el servidor
+        'http://localhost:5173',
+        'http://172.16.100.30:8080'
     ],
     credentials: true
 };
 app.use(cors(corsOptions));
 app.use(express.json());
-
 app.use(express.urlencoded({ extended: true }));
 
 // Servir archivos estáticos (evidencias)
@@ -40,6 +38,7 @@ const usuarioRoutes = require('./src/routes/usuarioRoutes');
 const dashboardRoutes = require('./src/routes/dashboardRoutes');
 const calendarioRoutes = require('./src/routes/calendarioRoutes');
 const notificacionRoutes = require('./src/routes/notificacionRoutes');
+const configuracionRoutes = require('./src/routes/configuracionRoutes'); // ✅ NUEVA RUTA
 
 // =============================================
 // USAR RUTAS
@@ -53,7 +52,8 @@ app.use('/api/reportes', reporteRoutes);
 app.use('/api/usuarios', usuarioRoutes);
 app.use('/api/dashboard', dashboardRoutes);
 app.use('/api/calendario', calendarioRoutes);
-app.use('/api/notificaciones', notificacionRoutes); //Agrega esta línea
+app.use('/api/notificaciones', notificacionRoutes);
+app.use('/api/configuracion', configuracionRoutes); // ✅ NUEVA LÍNEA
 
 // =============================================
 // RUTA DE PRUEBA

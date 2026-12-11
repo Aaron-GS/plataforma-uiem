@@ -49,6 +49,12 @@
             <span class="nav-icon" style="display:flex; align-items:center; justify-content:center; font-size: 16px;">🗂️</span>
             <span>Áreas</span>
           </router-link>
+
+          <!-- Debajo del enlace de Áreas -->
+           <router-link v-if="authStore.isSuperAdmin" to="/admin/configuracion" class="nav-link" @click="menuAbierto = false">
+            <span class="nav-icon" style="display:flex; align-items:center; justify-content:center; font-size: 16px;">⚙️</span>
+            <span>Configuración</span>
+            </router-link>
           
           <router-link 
             v-if="authStore.isSuperAdmin && authStore.usuario?.email === 'antolin.celote@uiem.edu.mx'" 
