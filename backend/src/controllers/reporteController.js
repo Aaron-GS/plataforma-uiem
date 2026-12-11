@@ -1,5 +1,7 @@
 // backend/src/controllers/reporteController.js
 const { Tarea, Usuario, Area, HistorialTarea } = require('../models'); // ✅ Agregamos HistorialTarea
+const sequelize = require('../config/database'); // ✅ Asegúrate de tener esto importado
+const { Op } = require('sequelize');
 const { Op } = require('sequelize');
 const ExcelJS = require('exceljs');
 const PDFDocument = require('pdfkit');
@@ -144,39 +146,53 @@ exports.exportarPDF = async (req, res) => {
     }
 };
 
-// ✅ NUEVO: OBTENER HISTORIAL GLOBAL (A PRUEBA DE FALLOS)
+// ✅ NUEVO: OBTENER HISTORIAL GLOBAL (CONSULTA SQL DIRECTA)
 exports.obtenerHistorialGlobal = async (req, res) => {
     try {
         if (req.usuario.rol !== 'superadmin') {
             return res.status(403).json({ success: false, message: 'Acceso denegado' });
         }
 
-        // 1. Traemos el historial crudo (sin include)
-        const historialRaw = await HistorialTarea.findAll({
-            order: [['createdAt', 'DESC']], // O ['fecha', 'DESC'] si usas ese campo
-            limit: 200
-        });
+        // Hacemos un JOIN directo en SQL para que no falle por asociaciones
+        const query = `
+            SELECT 
+                h.id, 
+                h.accion, 
+                h.descripcion, 
+                h.fecha_creacion, 
+                h.createdAt,
+                u.nombre AS usuario_nombre, 
+                u.apellidos AS usuario_apellidos, 
+                u.rol AS usuario_rol,
+                t.id AS tarea_id,
+                t.titulo AS tarea_titulo
+            FROM historial_tareas h
+            LEFT JOIN usuarios u ON h.usuario_id = u.id
+            LEFT JOIN tareas t ON h.tarea_id = t.id
+            ORDER BY h.id DESC
+            LIMIT 200;
+        `;
 
-        // 2. Procesamos manualmente para traer los datos del usuario y la tarea
-        const historialProcesado = await Promise.all(historialRaw.map(async (item) => {
-            const data = item.toJSON();
-            
-            // Buscar usuario
-            if (data.usuario_id) {
-                const user = await Usuario.findByPk(data.usuario_id, { attributes: ['nombre', 'apellidos', 'rol'] });
-                data.usuario = user ? user.toJSON() : null;
-            }
-            
-            // Buscar tarea
-            if (data.tarea_id) {
-                const tarea = await Tarea.findByPk(data.tarea_id, { attributes: ['id', 'titulo'] });
-                data.tarea = tarea ? tarea.toJSON() : null;
-            }
+        const [resultados] = await sequelize.query(query);
 
-            return data;
+        // Formateamos los datos para que el frontend los entienda fácil
+        const historialFormateado = resultados.map(row => ({
+            id: row.id,
+            accion: row.accion,
+            descripcion: row.descripcion,
+            fecha: row.fecha_creacion || row.createdAt,
+            usuario: {
+                nombre: row.usuario_nombre || 'Usuario Eliminado',
+                apellidos: row.usuario_apellidos || '',
+                rol: row.usuario_rol || 'desconocido'
+            },
+            tarea: row.tarea_id ? {
+                id: row.tarea_id,
+                titulo: row.tarea_titulo
+            } : null
         }));
 
-        res.json({ success: true, data: historialProcesado });
+        res.json({ success: true, data: historialFormateado });
     } catch (error) {
         console.error('Error al obtener historial:', error);
         res.status(500).json({ success: false, message: 'Error al obtener el historial', error: error.message });

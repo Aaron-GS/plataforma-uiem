@@ -26,7 +26,7 @@
             <div class="timeline-header">
               <strong>{{ item.usuario?.nombre }} {{ item.usuario?.apellidos }}</strong>
               <span class="badge-rol" :class="item.usuario?.rol">{{ item.usuario?.rol }}</span>
-              <span class="timeline-date">{{ formatDate(item.createdAt || item.fecha) }}</span>
+              <span class="timeline-date">{{ formatDate(item.fecha) }}</span>
             </div>
             <p class="timeline-desc">{{ item.descripcion }}</p>
             <div v-if="item.tarea" class="timeline-tarea">
@@ -53,16 +53,21 @@ const cargarHistorial = async () => {
     historial.value = res.data.data;
   } catch (error) {
     console.error('Error al cargar historial', error);
-    alert('Error al cargar el historial');
+    alert('Error al cargar el historial. Revisa la consola del servidor.');
   } finally {
     loading.value = false;
   }
 };
 
 const formatDate = (dateString) => {
-  if (!dateString) return '';
+  if (!dateString) return 'Fecha desconocida';
   const d = new Date(dateString);
-  return d.toLocaleString('es-MX', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  if (isNaN(d.getTime())) return 'Fecha inválida';
+  
+  return d.toLocaleString('es-MX', { 
+    day: '2-digit', month: 'short', year: 'numeric', 
+    hour: '2-digit', minute: '2-digit' 
+  });
 };
 
 const getAccionIcon = (accion) => {
