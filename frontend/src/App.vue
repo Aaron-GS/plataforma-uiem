@@ -38,29 +38,29 @@
             <span>Dashboard</span>
           </router-link>
 
-          <!-- ✅ NUEVO ENLACE A USUARIOS -->
-          <router-link v-if="authStore.isSuperAdmin" to="/admin/usuarios" class="nav-link" @click="menuAbierto = false">
-            <span class="nav-icon" style="display:flex; align-items:center; justify-content:center; font-size: 16px;">👥</span>
-            <span>Usuarios</span>
-          </router-link>
-
-          <!-- ✅ NUEVO ENLACE A ÁREAS -->
-          <router-link v-if="authStore.isSuperAdmin" to="/admin/areas" class="nav-link" @click="menuAbierto = false">
-            <span class="nav-icon" style="display:flex; align-items:center; justify-content:center; font-size: 16px;">🗂️</span>
-            <span>Áreas</span>
-          </router-link>
-
-          <!-- Debajo del enlace de Áreas -->
-           <router-link v-if="authStore.isSuperAdmin" to="/admin/configuracion" class="nav-link" @click="menuAbierto = false">
-            <span class="nav-icon" style="display:flex; align-items:center; justify-content:center; font-size: 16px;">⚙️</span>
-            <span>Configuración</span>
-            </router-link>
-
-          <!-- Debajo del enlace de Configuración -->
-           <router-link v-if="authStore.isSuperAdmin" to="/admin/historial" class="nav-link" @click="menuAbierto = false">
-            <span class="nav-icon" style="display:flex; align-items:center; justify-content:center; font-size: 16px;">📜</span>
-            <span>Historial</span>
-            </router-link>  
+          <!-- ✅ MENÚ DESPLEGABLE DE ADMINISTRACIÓN -->
+          <div v-if="authStore.isSuperAdmin" class="dropdown-container">
+            <button class="nav-link dropdown-toggle" @click.stop="adminMenuAbierto = !adminMenuAbierto" :class="{ 'router-link-active': esRutaAdmin }">
+              <span class="nav-icon" style="display:flex; align-items:center; justify-content:center; font-size: 16px;">🛠️</span>
+              <span>Administración</span>
+              <span class="arrow" :class="{ 'arrow-up': adminMenuAbierto }">▼</span>
+            </button>
+            
+            <div v-if="adminMenuAbierto" class="dropdown-menu">
+              <router-link to="/admin/usuarios" class="dropdown-item" @click="cerrarAdminMenu">
+                👥 Usuarios
+              </router-link>
+              <router-link to="/admin/areas" class="dropdown-item" @click="cerrarAdminMenu">
+                🗂️ Áreas
+              </router-link>
+              <router-link to="/admin/configuracion" class="dropdown-item" @click="cerrarAdminMenu">
+                ⚙️ Configuración
+              </router-link>
+              <router-link to="/admin/historial" class="dropdown-item" @click="cerrarAdminMenu">
+                📜 Historial
+              </router-link>
+            </div>
+          </div>
           
           <router-link 
             v-if="authStore.isSuperAdmin && authStore.usuario?.email === 'antolin.celote@uiem.edu.mx'" 
@@ -104,7 +104,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted, watch } from 'vue';
+import { ref, onMounted, watch, computed } from 'vue';
 import { useAuthStore } from './store/auth';
 import { useNotificacionesStore } from './store/notificaciones';
 import { useTareasStore } from './store/tareas';
@@ -118,6 +118,10 @@ const router = useRouter();
 const route = useRoute();
 
 const menuAbierto = ref(false);
+const adminMenuAbierto = ref(false); // ✅ Estado para el menú de admin
+
+// ✅ Saber si estamos en una ruta de admin para pintar el botón
+const esRutaAdmin = computed(() => route.path.startsWith('/admin'));
 
 const getIniciales = () => {
   if (!authStore.usuario) return '?';
@@ -133,8 +137,21 @@ const cerrarSesion = () => {
   }
 };
 
+const cerrarAdminMenu = () => {
+  adminMenuAbierto.value = false;
+  menuAbierto.value = false;
+};
+
+// Cerrar el menú desplegable si se hace clic fuera
+const handleClickOutside = (event) => {
+  if (!event.target.closest('.dropdown-container')) {
+    adminMenuAbierto.value = false;
+  }
+};
+
 watch(() => route.path, () => {
   menuAbierto.value = false;
+  adminMenuAbierto.value = false; // Cerrar al cambiar de ruta
 });
 
 onMounted(() => {
@@ -143,6 +160,7 @@ onMounted(() => {
     notificacionesStore.iniciarEscucha();
     tareasStore.iniciarEscucha();
   }
+  document.addEventListener('click', handleClickOutside);
 });
 </script>
 
@@ -162,13 +180,54 @@ html, body, #app { min-height: 100vh; }
 .btn-hamburger { display: none; background: rgba(255, 255, 255, 0.15); border: none; color: white; font-size: 24px; width: 44px; height: 44px; border-radius: 8px; cursor: pointer; transition: background 0.2s; }
 .btn-hamburger:hover { background: rgba(255, 255, 255, 0.25); }
 .nav-links { display: flex; align-items: center; gap: 4px; }
-.nav-link { display: flex; align-items: center; gap: 6px; color: rgba(255, 255, 255, 0.85); text-decoration: none; font-size: 13px; font-weight: 600; padding: 6px 10px; border-radius: 6px; transition: all 0.25s; white-space: nowrap; }
+.nav-link { display: flex; align-items: center; gap: 6px; color: rgba(255, 255, 255, 0.85); text-decoration: none; font-size: 13px; font-weight: 600; padding: 6px 10px; border-radius: 6px; transition: all 0.25s; white-space: nowrap; background: none; border: none; cursor: pointer; font-family: inherit; }
 .nav-link:hover { background: rgba(255, 255, 255, 0.1); color: white; }
 .nav-link.router-link-active { background: rgba(255, 255, 255, 0.2); color: white; box-shadow: inset 0 -2px 0 #4ade80; }
 .nav-icon { width: 18px; height: 18px; object-fit: contain; filter: none; opacity: 0.9; transition: opacity 0.2s; flex-shrink: 0; }
 .nav-link:hover .nav-icon { opacity: 1; }
 .nav-link.router-link-active .nav-icon { opacity: 1; }
 .nav-divider { display: none; width: 100%; height: 1px; background: rgba(255, 255, 255, 0.15); margin: 8px 0; }
+
+/* ✅ ESTILOS DEL MENÚ DESPLEGABLE */
+.dropdown-container { position: relative; display: inline-block; }
+.dropdown-toggle { display: flex; align-items: center; gap: 6px; }
+.arrow { font-size: 10px; transition: transform 0.2s; margin-left: 2px; }
+.arrow-up { transform: rotate(180deg); }
+
+.dropdown-menu {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  background: white;
+  min-width: 180px;
+  border-radius: 8px;
+  box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+  padding: 8px 0;
+  margin-top: 8px;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid #e0ebe5;
+}
+
+.dropdown-item {
+  padding: 10px 16px;
+  text-decoration: none;
+  color: #333;
+  font-size: 13px;
+  font-weight: 600;
+  transition: background 0.2s;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.dropdown-item:hover {
+  background: #f5faf7;
+  color: #0d3d2a;
+}
+
+/* ... RESTO DE TUS ESTILOS ... */
 .user-menu { display: flex; align-items: center; gap: 8px; padding: 4px 10px 4px 4px; background: rgba(255, 255, 255, 0.1); border-radius: 30px; margin-left: 4px; max-width: 260px; }
 .user-avatar { width: 32px; height: 32px; border-radius: 50%; background: linear-gradient(135deg, #4ade80, #2d7a55); display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 12px; color: white; border: 2px solid rgba(255, 255, 255, 0.3); flex-shrink: 0; }
 .user-info { display: flex; flex-direction: column; gap: 1px; min-width: 0; flex: 1; }
@@ -186,7 +245,14 @@ html, body, #app { min-height: 100vh; }
 .logout-text { white-space: nowrap; }
 .logout-icon { width: 18px; height: 18px; object-fit: contain; filter: none; }
 .main-content { flex: 1; max-width: 1400px; margin: 0 auto; padding: 24px; width: 100%; }
-@media (max-width: 1200px) { .brand-title { font-size: 9px; } .brand-subtitle { font-size: 8px; } .nav-link { padding: 6px 8px; font-size: 12px; } .nav-link span { display: none; } .nav-icon { margin: 0; } }
+
+/* RESPONSIVE */
+@media (max-width: 1200px) { 
+  .brand-title { font-size: 9px; } .brand-subtitle { font-size: 8px; } 
+  .nav-link { padding: 6px 8px; font-size: 12px; } 
+  .nav-link span:not(.arrow) { display: none; } /* Ocultamos textos en tablets */
+  .nav-icon { margin: 0; } 
+}
 @media (max-width: 1024px) { .user-info { display: none; } .user-menu { padding: 4px; max-width: none; } }
 @media (max-width: 768px) {
   .nav-container { padding: 0 16px; height: 68px; }
@@ -197,7 +263,7 @@ html, body, #app { min-height: 100vh; }
   .nav-links { position: fixed; top: 68px; left: 0; right: 0; background: linear-gradient(180deg, #0d3d2a 0%, #1a5c40 100%); flex-direction: column; align-items: stretch; padding: 16px; gap: 6px; transform: translateX(-100%); transition: transform 0.3s ease; max-height: calc(100vh - 68px); overflow-y: auto; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3); border-top: 2px solid #2d7a55; }
   .nav-links.menu-abierto { transform: translateX(0); }
   .nav-link { padding: 14px 16px; font-size: 15px; border-radius: 8px; text-align: left; }
-  .nav-link span { display: inline; }
+  .nav-link span:not(.arrow) { display: inline; }
   .nav-icon { width: 22px; height: 22px; }
   .nav-link.router-link-active { background: rgba(74, 222, 128, 0.2); box-shadow: inset 4px 0 0 #4ade80; }
   .nav-divider { display: block; }
@@ -206,6 +272,13 @@ html, body, #app { min-height: 100vh; }
   .btn-logout { margin: 8px 0 0 0; padding: 14px; width: 100%; height: auto; gap: 10px; justify-content: center; }
   .btn-logout::after { content: 'Cerrar Sesión'; font-size: 14px; font-weight: 700; }
   .main-content { padding: 16px; }
+
+  /* Menú desplegable en móvil se expande hacia abajo */
+  .dropdown-container { width: 100%; }
+  .dropdown-toggle { width: 100%; justify-content: space-between; padding: 14px 16px; font-size: 15px; }
+  .dropdown-menu { position: static; box-shadow: none; background: rgba(0,0,0,0.1); margin-top: 4px; border: none; border-radius: 8px; }
+  .dropdown-item { padding: 12px 24px; color: white; }
+  .dropdown-item:hover { background: rgba(255,255,255,0.1); }
 }
 @media (max-width: 480px) { .nav-container { padding: 0 12px; } .brand-text-container { display: none; } .brand-logo { width: 44px; height: 44px; } .main-content { padding: 12px; } }
 </style>

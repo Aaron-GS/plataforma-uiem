@@ -144,34 +144,39 @@ exports.exportarPDF = async (req, res) => {
     }
 };
 
-// =============================================
-// ✅ NUEVO: OBTENER HISTORIAL GLOBAL
-// =============================================
+// ✅ NUEVO: OBTENER HISTORIAL GLOBAL (A PRUEBA DE FALLOS)
 exports.obtenerHistorialGlobal = async (req, res) => {
     try {
         if (req.usuario.rol !== 'superadmin') {
             return res.status(403).json({ success: false, message: 'Acceso denegado' });
         }
 
-        // Buscamos todo el historial y lo relacionamos con el usuario y la tarea
-        const historial = await HistorialTarea.findAll({
-            include: [
-                { 
-                    model: Usuario, 
-                    as: 'usuario', // Asegúrate de que esta sea la asociación correcta en tu modelo
-                    attributes: ['nombre', 'apellidos', 'rol'] 
-                },
-                { 
-                    model: Tarea, 
-                    as: 'tarea', 
-                    attributes: ['id', 'titulo'] 
-                }
-            ],
-            order: [['createdAt', 'DESC']], // O 'fecha', dependiendo de cómo lo tengas en tu modelo
-            limit: 200 // Límite para no saturar
+        // 1. Traemos el historial crudo (sin include)
+        const historialRaw = await HistorialTarea.findAll({
+            order: [['createdAt', 'DESC']], // O ['fecha', 'DESC'] si usas ese campo
+            limit: 200
         });
 
-        res.json({ success: true, data: historial });
+        // 2. Procesamos manualmente para traer los datos del usuario y la tarea
+        const historialProcesado = await Promise.all(historialRaw.map(async (item) => {
+            const data = item.toJSON();
+            
+            // Buscar usuario
+            if (data.usuario_id) {
+                const user = await Usuario.findByPk(data.usuario_id, { attributes: ['nombre', 'apellidos', 'rol'] });
+                data.usuario = user ? user.toJSON() : null;
+            }
+            
+            // Buscar tarea
+            if (data.tarea_id) {
+                const tarea = await Tarea.findByPk(data.tarea_id, { attributes: ['id', 'titulo'] });
+                data.tarea = tarea ? tarea.toJSON() : null;
+            }
+
+            return data;
+        }));
+
+        res.json({ success: true, data: historialProcesado });
     } catch (error) {
         console.error('Error al obtener historial:', error);
         res.status(500).json({ success: false, message: 'Error al obtener el historial', error: error.message });
