@@ -1,5 +1,5 @@
 // backend/src/controllers/reporteController.js
-const { Tarea, Usuario, Area } = require('../models');
+const { Tarea, Usuario, Area, HistorialTarea } = require('../models'); // ✅ Agregamos HistorialTarea
 const { Op } = require('sequelize');
 const ExcelJS = require('exceljs');
 const PDFDocument = require('pdfkit');
@@ -8,22 +8,14 @@ const PDFDocument = require('pdfkit');
 // EXPORTAR EXCEL
 // =============================================
 exports.exportarExcel = async (req, res) => {
+    // ... (Tu código actual de Excel se mantiene igual)
     try {
         const usuario = req.usuario;
-        
-        if (usuario.rol !== 'superadmin') {
-            return res.status(403).json({
-                success: false,
-                message: 'No tienes permisos para exportar reportes'
-            });
-        }
+        if (usuario.rol !== 'superadmin') return res.status(403).json({ success: false, message: 'No tienes permisos' });
 
         const { fecha_inicio, fecha_fin, area_id, estado } = req.query;
-
         let where = {};
-        if (fecha_inicio && fecha_fin) {
-            where.creada_en = { [Op.between]: [new Date(fecha_inicio), new Date(fecha_fin)] };
-        }
+        if (fecha_inicio && fecha_fin) where.creada_en = { [Op.between]: [new Date(fecha_inicio), new Date(fecha_fin)] };
         if (area_id) where.area_destino_id = area_id;
         if (estado) where.estado = estado;
 
@@ -67,27 +59,16 @@ exports.exportarExcel = async (req, res) => {
         });
 
         const headerRow = worksheet.getRow(1);
-        headerRow.font = { bold: true };
-        headerRow.fill = {
-            type: 'pattern',
-            pattern: 'solid',
-            fgColor: { argb: 'FF2D6A9F' }
-        };
         headerRow.font = { bold: true, color: { argb: 'FFFFFFFF' } };
+        headerRow.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF2D6A9F' } };
 
         res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
         res.setHeader('Content-Disposition', `attachment; filename=reporte_tareas_${new Date().toISOString().slice(0,10)}.xlsx`);
-
         await workbook.xlsx.write(res);
         res.end();
-
     } catch (error) {
         console.error('Error al exportar Excel:', error);
-        res.status(500).json({
-            success: false,
-            message: 'Error al exportar reporte',
-            error: error.message
-        });
+        res.status(500).json({ success: false, message: 'Error al exportar reporte', error: error.message });
     }
 };
 
@@ -95,22 +76,14 @@ exports.exportarExcel = async (req, res) => {
 // EXPORTAR PDF
 // =============================================
 exports.exportarPDF = async (req, res) => {
+    // ... (Tu código actual de PDF se mantiene igual)
     try {
         const usuario = req.usuario;
-        
-        if (usuario.rol !== 'superadmin') {
-            return res.status(403).json({
-                success: false,
-                message: 'No tienes permisos para exportar reportes'
-            });
-        }
+        if (usuario.rol !== 'superadmin') return res.status(403).json({ success: false, message: 'No tienes permisos' });
 
         const { fecha_inicio, fecha_fin, area_id, estado } = req.query;
-
         let where = {};
-        if (fecha_inicio && fecha_fin) {
-            where.creada_en = { [Op.between]: [new Date(fecha_inicio), new Date(fecha_fin)] };
-        }
+        if (fecha_inicio && fecha_fin) where.creada_en = { [Op.between]: [new Date(fecha_inicio), new Date(fecha_fin)] };
         if (area_id) where.area_destino_id = area_id;
         if (estado) where.estado = estado;
 
@@ -125,23 +98,17 @@ exports.exportarPDF = async (req, res) => {
         });
 
         const doc = new PDFDocument({ margin: 50 });
-        const filename = `reporte_tareas_${new Date().toISOString().slice(0,10)}.pdf`;
-        
         res.setHeader('Content-Type', 'application/pdf');
-        res.setHeader('Content-Disposition', `attachment; filename=${filename}`);
+        res.setHeader('Content-Disposition', `attachment; filename=reporte_${new Date().toISOString().slice(0,10)}.pdf`);
         doc.pipe(res);
 
-        // Título
         doc.fontSize(20).font('Helvetica-Bold').text('Reporte de Tareas - UIEM', { align: 'center' });
         doc.moveDown();
-
-        // Resumen
         doc.fontSize(12).font('Helvetica');
         doc.text(`Fecha: ${new Date().toLocaleString('es-MX')}`);
         doc.text(`Total de tareas: ${tareas.length}`);
         doc.moveDown();
 
-        // Tabla
         const tableTop = doc.y;
         const columns = ['ID', 'Título', 'Estado', 'Prioridad', 'Área'];
         const colWidths = [40, 150, 80, 80, 120];
@@ -160,36 +127,53 @@ exports.exportarPDF = async (req, res) => {
         doc.font('Helvetica');
         
         tareas.forEach(tarea => {
-            if (y > 700) {
-                doc.addPage();
-                y = 50;
-            }
-            
+            if (y > 700) { doc.addPage(); y = 50; }
             let xPos = 50;
-            const rowData = [
-                tarea.id.toString(),
-                tarea.titulo.substring(0, 30),
-                tarea.estado,
-                tarea.prioridad,
-                tarea.area_destino?.nombre || 'N/A'
-            ];
-            
+            const rowData = [tarea.id.toString(), tarea.titulo.substring(0, 30), tarea.estado, tarea.prioridad, tarea.area_destino?.nombre || 'N/A'];
             rowData.forEach((text, i) => {
                 doc.text(text, xPos, y, { width: colWidths[i] - 5, align: 'center' });
                 xPos += colWidths[i];
             });
-            
             y += 20;
         });
 
         doc.end();
-
     } catch (error) {
         console.error('Error al exportar PDF:', error);
-        res.status(500).json({
-            success: false,
-            message: 'Error al exportar reporte PDF',
-            error: error.message
+        res.status(500).json({ success: false, message: 'Error al exportar reporte PDF', error: error.message });
+    }
+};
+
+// =============================================
+// ✅ NUEVO: OBTENER HISTORIAL GLOBAL
+// =============================================
+exports.obtenerHistorialGlobal = async (req, res) => {
+    try {
+        if (req.usuario.rol !== 'superadmin') {
+            return res.status(403).json({ success: false, message: 'Acceso denegado' });
+        }
+
+        // Buscamos todo el historial y lo relacionamos con el usuario y la tarea
+        const historial = await HistorialTarea.findAll({
+            include: [
+                { 
+                    model: Usuario, 
+                    as: 'usuario', // Asegúrate de que esta sea la asociación correcta en tu modelo
+                    attributes: ['nombre', 'apellidos', 'rol'] 
+                },
+                { 
+                    model: Tarea, 
+                    as: 'tarea', 
+                    attributes: ['id', 'titulo'] 
+                }
+            ],
+            order: [['createdAt', 'DESC']], // O 'fecha', dependiendo de cómo lo tengas en tu modelo
+            limit: 200 // Límite para no saturar
         });
+
+        res.json({ success: true, data: historial });
+    } catch (error) {
+        console.error('Error al obtener historial:', error);
+        res.status(500).json({ success: false, message: 'Error al obtener el historial', error: error.message });
     }
 };
