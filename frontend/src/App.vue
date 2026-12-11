@@ -38,7 +38,16 @@
             <span>Dashboard</span>
           </router-link>
 
-          <!-- ✅ MENÚ DESPLEGABLE DE ADMINISTRACIÓN (AHORA ANTES DEL CALENDARIO) -->
+          <!-- ✅ CALENDARIO PRIMERO (A LA IZQUIERDA) -->
+          <router-link 
+            v-if="authStore.isSuperAdmin && authStore.usuario?.email === 'antolin.celote@uiem.edu.mx'" 
+            to="/calendario" class="nav-link" @click="menuAbierto = false"
+          >
+            <img src="/src/assets/icons/icon-fecha.png" alt="" class="nav-icon" />
+            <span>Mi Calendario</span>
+          </router-link>
+
+          <!-- ✅ MENÚ DESPLEGABLE DE ADMINISTRACIÓN DESPUÉS -->
           <div v-if="authStore.isSuperAdmin" class="dropdown-container">
             <button class="nav-link dropdown-toggle" @click.stop="adminMenuAbierto = !adminMenuAbierto" :class="{ 'router-link-active': esRutaAdmin }">
               <span class="nav-icon" style="display:flex; align-items:center; justify-content:center; font-size: 16px;">🛠️</span>
@@ -61,15 +70,6 @@
               </router-link>
             </div>
           </div>
-          
-          <!-- ✅ CALENDARIO AHORA AL FINAL -->
-          <router-link 
-            v-if="authStore.isSuperAdmin && authStore.usuario?.email === 'antolin.celote@uiem.edu.mx'" 
-            to="/calendario" class="nav-link" @click="menuAbierto = false"
-          >
-            <img src="/src/assets/icons/icon-fecha.png" alt="" class="nav-icon" />
-            <span>Mi Calendario</span>
-          </router-link>
 
           <div class="nav-divider"></div>
           
@@ -164,7 +164,7 @@ onMounted(() => {
 </script>
 
 <style>
-/* TUS ESTILOS SE MANTIENEN EXACTAMENTE IGUAL, SOLO AGREGO LOS DEL DROPDOWN */
+/* TUS ESTILOS SE MANTIENEN EXACTAMENTE IGUAL */
 * { margin: 0; padding: 0; box-sizing: border-box; }
 body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f5f7f6; color: #333; overflow-x: hidden; }
 html, body, #app { min-height: 100vh; }
@@ -187,7 +187,7 @@ html, body, #app { min-height: 100vh; }
 .nav-link.router-link-active .nav-icon { opacity: 1; }
 .nav-divider { display: none; width: 100%; height: 1px; background: rgba(255, 255, 255, 0.15); margin: 8px 0; }
 
-/* ✅ ESTILOS DEL MENÚ DESPLEGABLE */
+/* ESTILOS DEL MENÚ DESPLEGABLE */
 .dropdown-container { position: relative; display: inline-block; }
 .dropdown-toggle { display: flex; align-items: center; gap: 6px; }
 .arrow { font-size: 10px; transition: transform 0.2s; margin-left: 2px; }
