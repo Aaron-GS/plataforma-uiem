@@ -1,14 +1,18 @@
 // backend/src/models/index.js
 const sequelize = require('../config/database');
+const { DataTypes } = require('sequelize'); // ✅ Necesitamos DataTypes aquí
 const Usuario = require('./Usuario');
 const Area = require('./Area');
 const Tarea = require('./Tarea');
-const TareaArea = require('./TareaArea');  // ← AGREGAR
+const TareaArea = require('./TareaArea');
 const Evidencia = require('./Evidencia');
 const HistorialTarea = require('./HistorialTarea');
 const Notificacion = require('./Notificacion');
 const Comentario = require('./Comentario');
 const EventoPersonal = require('./EventoPersonal');
+
+// ✅ INICIALIZAMOS EL NUEVO MODELO
+const Configuracion = require('./Configuracion')(sequelize, DataTypes);
 
 // =============================================
 // RELACIONES EXISTENTES
@@ -30,6 +34,7 @@ Tarea.hasMany(Tarea, { foreignKey: 'tarea_padre_id', as: 'sub_tareas' });
 
 EventoPersonal.belongsTo(Usuario, { foreignKey: 'usuario_id', as: 'usuario' });
 Usuario.hasMany(EventoPersonal, { foreignKey: 'usuario_id', as: 'eventos' });
+
 // =============================================
 // NUEVAS RELACIONES: TAREA ↔ ÁREA (muchos a muchos)
 // =============================================
@@ -63,15 +68,17 @@ Tarea.hasMany(Comentario, { foreignKey: 'tarea_id', as: 'comentarios' });
 Comentario.belongsTo(Usuario, { foreignKey: 'usuario_id', as: 'usuario' });
 Usuario.hasMany(Comentario, { foreignKey: 'usuario_id', as: 'comentarios' });
 
+// ✅ EXPORTAMOS TODO
 module.exports = {
     sequelize,
     Usuario,
     Area,
     Tarea,
-    TareaArea,  // ← EXPORTAR
+    TareaArea,
     Evidencia,
     HistorialTarea,
     Notificacion,
     Comentario,
-    EventoPersonal
+    EventoPersonal,
+    Configuracion // ✅ Exportamos Configuracion
 };
