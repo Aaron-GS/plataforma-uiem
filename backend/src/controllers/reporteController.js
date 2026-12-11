@@ -152,13 +152,12 @@ exports.obtenerHistorialGlobal = async (req, res) => {
             return res.status(403).json({ success: false, message: 'Acceso denegado' });
         }
 
-        // Hacemos un JOIN directo en SQL para que no falle por asociaciones
+        // ✅ CORREGIDO: Quitamos 'fecha_creacion' y dejamos solo 'createdAt'
         const query = `
             SELECT 
                 h.id, 
                 h.accion, 
                 h.descripcion, 
-                h.fecha_creacion, 
                 h.createdAt,
                 u.nombre AS usuario_nombre, 
                 u.apellidos AS usuario_apellidos, 
@@ -174,12 +173,12 @@ exports.obtenerHistorialGlobal = async (req, res) => {
 
         const [resultados] = await sequelize.query(query);
 
-        // Formateamos los datos para que el frontend los entienda fácil
+        // Formateamos los datos para el frontend
         const historialFormateado = resultados.map(row => ({
             id: row.id,
             accion: row.accion,
             descripcion: row.descripcion,
-            fecha: row.fecha_creacion || row.createdAt,
+            fecha: row.createdAt, // ✅ Usamos createdAt
             usuario: {
                 nombre: row.usuario_nombre || 'Usuario Eliminado',
                 apellidos: row.usuario_apellidos || '',
