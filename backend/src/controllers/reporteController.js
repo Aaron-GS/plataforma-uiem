@@ -2,7 +2,6 @@
 const { Tarea, Usuario, Area, HistorialTarea } = require('../models'); // ✅ Agregamos HistorialTarea
 const sequelize = require('../config/database'); // ✅ Asegúrate de tener esto importado
 const { Op } = require('sequelize');
-const { Op } = require('sequelize');
 const ExcelJS = require('exceljs');
 const PDFDocument = require('pdfkit');
 
