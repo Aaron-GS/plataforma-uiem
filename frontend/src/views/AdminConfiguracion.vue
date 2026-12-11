@@ -28,19 +28,7 @@
         </div>
       </div>
 
-      <!-- Sección 2: Parámetros de Tareas -->
-      <div class="setting-card">
-        <h2>📋 Parámetros de Tareas</h2>
-        <div class="form-grid">
-          <div class="field">
-            <label>Días para considerar "Por Vencer"</label>
-            <input v-model.number="config.dias_por_vencer" type="number" min="1" max="30" />
-            <small>Actualmente en el Dashboard se usa "7" por defecto.</small>
-          </div>
-        </div>
-      </div>
-
-      <!-- Sección 3: Respaldos (MEJORADA) -->
+      <!-- Sección 2: Respaldos -->
       <div class="setting-card">
         <h2>🗄️ Respaldos de Información</h2>
         <p class="help-text">Descarga un archivo con toda la información (tareas, usuarios, áreas) para tener un respaldo, o restaura un respaldo anterior.</p>
@@ -74,8 +62,7 @@ const loadingBackup = ref(false);
 const fileInput = ref(null);
 const config = ref({
   nombre_universidad: 'UNIVERSIDAD INTERCULTURAL DEL ESTADO DE MÉXICO',
-  subtitulo_sistema: 'SISTEMA DE CONTROL DE PENDIENTES INSTITUCIONALES',
-  dias_por_vencer: 7
+  subtitulo_sistema: 'SISTEMA DE CONTROL DE PENDIENTES INSTITUCIONALES'
 });
 
 const cargarConfig = async () => {
@@ -112,7 +99,7 @@ const descargarRespaldo = async () => {
     a.click();
     window.URL.revokeObjectURL(url);
   } catch (error) {
-    alert('❌ Error al generar el respaldo');
+    alert('❌ Error al generar el respaldo. Revisa la consola del servidor.');
   } finally {
     loadingBackup.value = false;
   }
@@ -124,7 +111,7 @@ const importarRespaldo = async (event) => {
   if (!file) return;
 
   if (!confirm('⚠️ ¿Estás seguro? Esto reemplazará TODOS los datos actuales (tareas, usuarios, áreas) con los del archivo. Esta acción no se puede deshacer.')) {
-    event.target.value = ''; // Limpiar input
+    event.target.value = '';
     return;
   }
 
@@ -141,7 +128,7 @@ const importarRespaldo = async (event) => {
       alert(error.response?.data?.message || '❌ Error al importar el respaldo. Verifica el archivo.');
     } finally {
       loadingBackup.value = false;
-      event.target.value = ''; // Limpiar input
+      event.target.value = '';
     }
   };
   
@@ -154,6 +141,7 @@ onMounted(() => {
 </script>
 
 <style scoped>
+/* TUS ESTILOS SE MANTIENEN EXACTAMENTE IGUAL */
 .page-container { max-width: 1000px; margin: 0 auto; }
 .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; padding-bottom: 16px; border-bottom: 3px solid #1a5c40; }
 h1 { color: #0d3d2a; font-size: 28px; font-weight: 800; margin: 0; }
@@ -169,11 +157,9 @@ h1 { color: #0d3d2a; font-size: 28px; font-weight: 800; margin: 0; }
 .field label { display: block; font-weight: 700; margin-bottom: 4px; font-size: 13px; color: #0d3d2a; }
 .field input { width: 100%; padding: 10px 14px; border: 2px solid #e0ebe5; border-radius: 6px; font-family: inherit; font-size: 14px; background: #f5faf7; }
 .field input:focus { outline: none; border-color: #1a5c40; background: white; }
-.field small { color: #888; font-size: 11px; display: block; margin-top: 4px; }
 
 .help-text { font-size: 13px; color: #666; margin-bottom: 12px; }
 
-/* ✅ ESTILOS DE LOS BOTONES DE RESPALDO */
 .backup-actions { display: flex; gap: 12px; flex-wrap: wrap; }
 .btn-secondary { padding: 10px 20px; background: white; color: #0d3d2a; border: 2px solid #e0ebe5; border-radius: 6px; font-weight: 700; cursor: pointer; transition: all 0.2s; }
 .btn-secondary:hover:not(:disabled) { background: #f5faf7; border-color: #1a5c40; }

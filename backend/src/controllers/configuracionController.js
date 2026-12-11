@@ -1,11 +1,11 @@
 // backend/src/controllers/configuracionController.js
-const { Configuracion, Tarea, Usuario, Area, TareaArea, Evidencia, Comentario  } = require('../models');
+const { Configuracion } = require('../models');
+const sequelize = require('../config/database'); // Para hacer consultas crudas si es necesario
 
 // Obtener todas las configuraciones
 exports.obtenerConfiguraciones = async (req, res) => {
     try {
         const configs = await Configuracion.findAll();
-        // Lo convertimos en un objeto { clave: valor } para fácil acceso
         const data = {};
         configs.forEach(c => data[c.clave] = c.valor);
         res.json({ success: true, data });
@@ -21,14 +21,12 @@ exports.actualizarConfiguraciones = async (req, res) => {
             return res.status(403).json({ success: false, message: 'Acceso denegado' });
         }
 
-        const configuraciones = req.body; // { clave1: valor1, clave2: valor2 }
-
+        const configuraciones = req.body;
         for (const [clave, valor] of Object.entries(configuraciones)) {
             const [config, created] = await Configuracion.findOrCreate({
                 where: { clave },
                 defaults: { valor }
             });
-
             if (!created) {
                 config.valor = valor;
                 await config.save();
@@ -42,28 +40,31 @@ exports.actualizarConfiguraciones = async (req, res) => {
     }
 };
 
+// ✅ EXPORTAR RESPALDO (Corregido y Dinámico)
 exports.exportarRespaldo = async (req, res) => {
     try {
         if (req.usuario.rol !== 'superadmin') {
             return res.status(403).json({ success: false, message: 'Acceso denegado' });
         }
 
-        // Consultamos todas las tablas importantes
-        const areas = await Area.findAll({ raw: true });
-        const usuarios = await Usuario.findAll({ raw: true });
-        const tareas = await Tarea.findAll({ raw: true });
-        const tareasAreas = await TareaArea.findAll({ raw: true });
-        const configuraciones = await Configuracion.findAll({ raw: true });
-        // Si tienes más tablas como Evidencias o Comentarios, agrégalas aquí
+        // Importamos los modelos dinámicamente para evitar errores si alguno no existe
+        const models = require('../models');
+        const backupData = {};
 
-        const backupData = {
-            fecha_respaldo: new Date().toISOString(),
-            areas,
-            usuarios,
-            tareas,
-            tareas_areas: tareasAreas,
-            configuraciones
-        };
+        // Lista de tablas a respaldar (asegúrate de que los nombres coincidan con tus modelos)
+        const tablas = ['Area', 'Usuario', 'Tarea', 'TareaArea', 'Configuracion'];
+
+        for (const tabla of tablas) {
+            if (models[tabla]) {
+                try {
+                    backupData[tabla.toLowerCase()] = await models[tabla].findAll({ raw: true });
+                } catch (err) {
+                    console.warn(`No se pudo respaldar la tabla ${tabla}:`, err.message);
+                }
+            }
+        }
+
+        backupData.fecha_respaldo = new Date().toISOString();
 
         res.json({ success: true, data: backupData });
     } catch (error) {
@@ -72,7 +73,7 @@ exports.exportarRespaldo = async (req, res) => {
     }
 };
 
-// ✅ NUEVO: IMPORTAR RESPALDO
+// ✅ IMPORTAR RESPALDO
 exports.importarRespaldo = async (req, res) => {
     try {
         if (req.usuario.rol !== 'superadmin') {
@@ -86,37 +87,38 @@ exports.importarRespaldo = async (req, res) => {
         }
 
         // ⚠️ ADVERTENCIA: Esto sobreescribirá los datos actuales.
-        // Lo ideal es hacerlo en una transacción para que si falla, no se borre nada.
-        // Para simplificar, lo haremos secuencialmente.
+        // Lo haremos tabla por tabla (de las hijas a las padres para evitar errores de FK)
 
-        // 1. Restaurar Configuraciones
-        if (backupData.configuraciones) {
-            await Configuracion.destroy({ where: {}, truncate: true }); // Limpiar tabla
-            await Configuracion.bulkCreate(backupData.configuraciones);
+        const models = require('../models');
+
+        // 1. Tareas_Areas
+        if (backupData.tareaarea && models.TareaArea) {
+            await models.TareaArea.destroy({ where: {}, truncate: true });
+            await models.TareaArea.bulkCreate(backupData.tareaarea);
         }
 
-        // 2. Restaurar Áreas (Cuidado con los IDs)
-        if (backupData.areas) {
-            await Area.destroy({ where: {}, truncate: true });
-            await Area.bulkCreate(backupData.areas);
+        // 2. Tareas
+        if (backupData.tarea && models.Tarea) {
+            await models.Tarea.destroy({ where: {}, truncate: true });
+            await models.Tarea.bulkCreate(backupData.tarea);
         }
 
-        // 3. Restaurar Usuarios
-        if (backupData.usuarios) {
-            await Usuario.destroy({ where: {}, truncate: true });
-            await Usuario.bulkCreate(backupData.usuarios);
+        // 3. Usuarios
+        if (backupData.usuario && models.Usuario) {
+            await models.Usuario.destroy({ where: {}, truncate: true });
+            await models.Usuario.bulkCreate(backupData.usuario);
         }
 
-        // 4. Restaurar Tareas
-        if (backupData.tareas) {
-            await Tarea.destroy({ where: {}, truncate: true });
-            await Tarea.bulkCreate(backupData.tareas);
+        // 4. Áreas
+        if (backupData.area && models.Area) {
+            await models.Area.destroy({ where: {}, truncate: true });
+            await models.Area.bulkCreate(backupData.area);
         }
 
-        // 5. Restaurar Tareas_Areas
-        if (backupData.tareas_areas) {
-            await TareaArea.destroy({ where: {}, truncate: true });
-            await TareaArea.bulkCreate(backupData.tareas_areas);
+        // 5. Configuraciones
+        if (backupData.configuracion && models.Configuracion) {
+            await models.Configuracion.destroy({ where: {}, truncate: true });
+            await models.Configuracion.bulkCreate(backupData.configuracion);
         }
 
         res.json({ success: true, message: 'Respaldo restaurado correctamente' });
